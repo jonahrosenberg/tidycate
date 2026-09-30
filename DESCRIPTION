@@ -1,11 +1,15 @@
 Package: tidycate
-Title: What the Package Does (One Line, Title Case)
+Title: Causal Meta-Learners for 'tidymodels'
 Version: 0.0.0.9000
 Authors@R: 
-    person("First", "Last", , "first.last@example.com", role = c("aut", "cre"))
-Description: What the package does (one paragraph).
-License: `use_mit_license()`, `use_gpl3_license()` or friends to pick a
-    license
+    person("Jonah", "Rosenberg", , "jonahrosenberg2004@gmail.com", role = c("aut", "cre"))
+Description: Builds causal meta-learners from any 'tidymodels' workflow, so a
+    model you would normally use for prediction, such as a boosted tree or
+    random forest, can instead estimate how the effect of a binary treatment
+    varies across individuals: the conditional average treatment effect
+    (CATE). Implements the S-, T-, and X-learners of Künzel et al. (2019)
+    <doi:10.1073/pnas.1804597116> for numeric and binary outcomes.
+License: MIT + file LICENSE
 Config/roxygen2/version: 8.0.0
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
