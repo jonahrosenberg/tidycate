@@ -1,0 +1,22 @@
+# A small version of the thesis toy data: a randomized email campaign where
+# the true effect of the email on spending shrinks with recency
+# (tau = 10 - 0.75 * recency).
+sim_toy_data <- function(n = 400, seed = 1) {
+  set.seed(seed)
+  recency <- sample(1:12, n, replace = TRUE)
+  history <- stats::runif(n, min = 0, max = 500)
+  newbie <- stats::rbinom(n, size = 1, prob = 0.3)
+  emailed <- stats::rbinom(n, size = 1, prob = 0.5)
+  tau <- 10 - 0.75 * recency
+  baseline <- 20 + 0.1 * history - recency + 5 * newbie
+  spend <- baseline + emailed * tau + stats::rnorm(n, mean = 0, sd = 5)
+  tibble::tibble(recency, history, newbie, emailed, tau, spend)
+}
+
+# Linear workflow that lets the email effect vary with every feature
+interaction_wf <- function() {
+  workflows::workflow(
+    spend ~ (recency + history + newbie) * emailed,
+    parsnip::linear_reg()
+  )
+}

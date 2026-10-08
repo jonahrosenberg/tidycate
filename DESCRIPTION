@@ -16,5 +16,19 @@ Roxygen: list(markdown = TRUE)
 URL: https://github.com/jonahrosenberg/tidycate
 BugReports: https://github.com/jonahrosenberg/tidycate/issues
 Suggests: 
+    parsnip,
+    recipes,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
+Imports: 
+    cli,
+    dplyr,
+    generics,
+    hardhat,
+    purrr,
+    rlang,
+    stats,
+    tibble,
+    workflows
+Depends: 
+    R (>= 4.1.0)
