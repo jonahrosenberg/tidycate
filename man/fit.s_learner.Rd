@@ -37,13 +37,19 @@ A fitted \code{s_learner_fit} object, to be passed to
 \link[=predict.s_learner_fit]{predict()}.
 }
 \description{
-Checks the treatment column, fits the outcome model on \code{data}, and checks
-that the model uses the treatment as a predictor.
+Checks the treatment column, checks that the outcome model uses the
+treatment as a predictor, and fits the outcome model on \code{data}.
 }
 \details{
-A warning is given if flipping the treatment does not change any prediction
-on the training data. This means the model is ignoring the treatment (for
-example, a recipe step removed it), so every estimated effect would be zero.
+Before the outcome model is fit, only the workflow's preprocessing (its
+formula or recipe) is run, and \code{fit()} stops if the treatment is not among
+the predictors or if a preprocessing step removed it. This way a mistake is
+caught before a possibly slow model fit.
+
+After fitting, a warning is given if flipping the treatment does not change
+any prediction on the training data. This means the model is ignoring the
+treatment (for example, a tree that never splits on it), so every estimated
+effect would be zero.
 }
 \examples{
 # A small randomized email campaign: the email raises spending more for

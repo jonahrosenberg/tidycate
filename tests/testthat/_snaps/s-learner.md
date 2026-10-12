@@ -98,14 +98,23 @@
       ! The S-learner's outcome model must use emailed as a predictor.
       i Add it to the workflow's formula or recipe.
 
+# fit() errors before fitting if preprocessing removes the treatment
+
+    Code
+      fit(s_learner(wf), data = toy, treatment = emailed)
+    Condition
+      Error in `fit()`:
+      ! Preprocessing removed emailed, so the outcome model can't use it as a predictor.
+      i Check the workflow's recipe for a step that drops or renames emailed.
+
 # fit() warns if the model ignores the treatment
 
     Code
-      fitted <- fit(s_learner(wf), data = toy, treatment = emailed)
+      fitted <- fit(s_learner(no_split), data = toy, treatment = emailed)
     Condition
       Warning:
       The outcome model's predictions don't change with emailed.
-      i Every estimated effect will be zero. Check that the workflow keeps the treatment as a predictor.
+      i Every estimated effect will be zero: the model isn't using the treatment (for example, a tree that never splits on it).
 
 # fit() errors on outcomes with more than two classes
 

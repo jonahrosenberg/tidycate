@@ -1,7 +1,16 @@
-# Names of the input columns a fitted workflow uses as predictors
-predictor_names <- function(wf_fit) {
-  hardhat::extract_mold(wf_fit) |>
+# Names of the input columns a workflow uses as predictors. Works once the
+# workflow's preprocessing has been run.
+predictor_names <- function(wf) {
+  hardhat::extract_mold(wf) |>
     purrr::pluck("blueprint", "ptypes", "predictors") |>
+    names()
+}
+
+# Names of the predictor columns after preprocessing, e.g. "recency:emailed"
+# from a formula interaction or "emailed_email" from a dummy-variable step
+processed_predictor_names <- function(wf) {
+  hardhat::extract_mold(wf) |>
+    purrr::pluck("predictors") |>
     names()
 }
 

@@ -124,12 +124,33 @@ test_that("fit() errors if the workflow doesn't use the treatment", {
   expect_snapshot(error = TRUE, fit(s_learner(no_treatment), data = toy, treatment = emailed))
 })
 
-test_that("fit() warns if the model ignores the treatment", {
+test_that("fit() errors before fitting if preprocessing removes the treatment", {
   toy <- sim_toy_data()
   drops_treatment <- recipes::recipe(spend ~ recency + history + newbie + emailed, data = toy) |>
     recipes::step_rm(emailed)
   wf <- workflows::workflow(drops_treatment, parsnip::linear_reg())
-  expect_snapshot(fitted <- fit(s_learner(wf), data = toy, treatment = emailed))
+  expect_snapshot(error = TRUE, fit(s_learner(wf), data = toy, treatment = emailed))
+})
+
+test_that("a treatment turned into dummy variables still counts as a predictor", {
+  toy <- sim_toy_data() |>
+    dplyr::mutate(emailed = factor(ifelse(emailed == 1, "email", "no_email")))
+  dummies <- recipes::recipe(spend ~ recency + emailed, data = toy) |>
+    recipes::step_dummy(emailed) |>
+    recipes::step_interact(~ recency:emailed_no_email)
+  wf <- workflows::workflow(dummies, parsnip::linear_reg())
+  fitted <- fit(s_learner(wf), data = toy, treatment = emailed, treated_level = "email")
+  expect_s3_class(fitted, "s_learner_fit")
+})
+
+test_that("fit() warns if the model ignores the treatment", {
+  toy <- sim_toy_data()
+  # A tree that can't split predicts the same value for everyone
+  no_split <- workflows::workflow(
+    spend ~ recency + emailed,
+    parsnip::decision_tree(mode = "regression", cost_complexity = 1)
+  )
+  expect_snapshot(fitted <- fit(s_learner(no_split), data = toy, treatment = emailed))
 })
 
 # Binary outcomes ---------------------------------------------------------

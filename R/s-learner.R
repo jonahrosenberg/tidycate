@@ -58,8 +58,8 @@ s_learner <- function(outcome_model) {
 
 #' Fit an S-learner
 #'
-#' Checks the treatment column, fits the outcome model on `data`, and checks
-#' that the model uses the treatment as a predictor.
+#' Checks the treatment column, checks that the outcome model uses the
+#' treatment as a predictor, and fits the outcome model on `data`.
 #'
 #' @param object An `s_learner` object from [s_learner()].
 #' @param data A data frame with the outcome, the predictors, and the treatment.
@@ -75,9 +75,15 @@ s_learner <- function(outcome_model) {
 #' @param ... Not currently used.
 #'
 #' @details
-#' A warning is given if flipping the treatment does not change any prediction
-#' on the training data. This means the model is ignoring the treatment (for
-#' example, a recipe step removed it), so every estimated effect would be zero.
+#' Before the outcome model is fit, only the workflow's preprocessing (its
+#' formula or recipe) is run, and `fit()` stops if the treatment is not among
+#' the predictors or if a preprocessing step removed it. This way a mistake is
+#' caught before a possibly slow model fit.
+#'
+#' After fitting, a warning is given if flipping the treatment does not change
+#' any prediction on the training data. This means the model is ignoring the
+#' treatment (for example, a tree that never splits on it), so every estimated
+#' effect would be zero.
 #'
 #' @return A fitted `s_learner_fit` object, to be passed to
 #'   [predict()][predict.s_learner_fit()].
@@ -100,16 +106,25 @@ fit.s_learner <- function(object, data, treatment, treated_level = NULL,
   }
   values <- treatment_values(data[[treatment_name]], treatment_name, treated_level)
 
-  # Fit the outcome model on all the data
-  wf_fit <- fit(object$outcome_model, data = data)
-
-  # D3: the S-learner's outcome model must use the treatment as a predictor
-  if (!treatment_name %in% predictor_names(wf_fit)) {
+  # D3: the S-learner's outcome model must use the treatment as a predictor.
+  # Run only the preprocessing (formula or recipe) first, so a problem is
+  # caught before a possibly slow model fit.
+  wf_pre <- workflows::.fit_pre(object$outcome_model, data)
+  if (!treatment_name %in% predictor_names(wf_pre)) {
     cli::cli_abort(c(
       "The S-learner's outcome model must use {.field {treatment_name}} as a predictor.",
       "i" = "Add it to the workflow's formula or recipe."
     ))
   }
+  if (!any(grepl(treatment_name, processed_predictor_names(wf_pre), fixed = TRUE))) {
+    cli::cli_abort(c(
+      "Preprocessing removed {.field {treatment_name}}, so the outcome model can't use it as a predictor.",
+      "i" = "Check the workflow's recipe for a step that drops or renames {.field {treatment_name}}."
+    ))
+  }
+
+  # Fit the outcome model on all the data
+  wf_fit <- fit(object$outcome_model, data = data)
 
   # Binary outcomes: which predicted-probability column is the event?
   mode <- hardhat::extract_spec_parsnip(wf_fit)$mode
@@ -145,7 +160,7 @@ fit.s_learner <- function(object, data, treatment, treated_level = NULL,
   if (all(dplyr::near(both$.pred_treated, both$.pred_control))) {
     cli::cli_warn(c(
       "The outcome model's predictions don't change with {.field {treatment_name}}.",
-      "i" = "Every estimated effect will be zero. Check that the workflow keeps the treatment as a predictor."
+      "i" = "Every estimated effect will be zero: the model isn't using the treatment (for example, a tree that never splits on it)."
     ))
   }
 
