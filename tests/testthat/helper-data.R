@@ -20,3 +20,17 @@ interaction_wf <- function() {
     parsnip::linear_reg()
   )
 }
+
+# Linear workflow for a T-learner: the treatment is left out, since each
+# group's model only sees one treatment value
+per_arm_wf <- function() {
+  workflows::workflow(spend ~ recency + history + newbie, parsnip::linear_reg())
+}
+
+# A linear model that errors if it is ever fit. Its engine argument is only
+# evaluated when the model is fit, so an error from fit()'s own checks means
+# the check came before any model fit.
+unfittable_spec <- function() {
+  parsnip::linear_reg() |>
+    parsnip::set_engine("lm", model = stop("The model was fit."))
+}
