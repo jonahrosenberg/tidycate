@@ -1,3 +1,18 @@
+# Stop unless `x` is an unfitted workflow, as every learner's constructor
+# requires
+check_unfitted_workflow <- function(x, arg = caller_arg(x), call = caller_env()) {
+  if (!inherits(x, "workflow")) {
+    cli::cli_abort(
+      "{.arg {arg}} must be a workflow, not {.obj_type_friendly {x}}.",
+      call = call
+    )
+  }
+  if (workflows::is_trained_workflow(x)) {
+    cli::cli_abort("{.arg {arg}} must be an unfitted workflow.", call = call)
+  }
+  invisible(x)
+}
+
 # Names of the input columns a workflow uses as predictors. Works once the
 # workflow's preprocessing has been run.
 predictor_names <- function(wf) {
@@ -6,31 +21,34 @@ predictor_names <- function(wf) {
     names()
 }
 
-# Names of the predictor columns after preprocessing, e.g. "recency:emailed"
-# from a formula interaction or "emailed_email" from a dummy-variable step
-processed_predictor_names <- function(wf) {
-  hardhat::extract_mold(wf) |>
-    purrr::pluck("predictors") |>
-    names()
-}
-
-# Predicted outcome for every row: the mean for a numeric outcome, or the
-# probability of the event level for a binary outcome
-predict_outcome <- function(object, data) {
-  if (object$mode == "regression") {
-    predict(object$fit, data)[[".pred"]]
-  } else {
-    predict(object$fit, data, type = "prob")[[object$event_column]]
+# What kind of outcome the workflow models, read once its preprocessing has
+# been run (before any model is fit): the model's mode and, for a binary
+# outcome, the predicted-probability column of the event level
+outcome_info <- function(wf_pre, event_level, call = caller_env()) {
+  mode <- hardhat::extract_spec_parsnip(wf_pre)$mode
+  event_column <- NULL
+  if (mode == "classification") {
+    outcome_levels <- hardhat::extract_mold(wf_pre) |>
+      purrr::pluck("blueprint", "ptypes", "outcomes", 1) |>
+      levels()
+    if (length(outcome_levels) != 2) {
+      cli::cli_abort(
+        "Classification outcomes must have exactly two levels, not {length(outcome_levels)}.",
+        call = call
+      )
+    }
+    event <- if (event_level == "first") outcome_levels[1] else outcome_levels[2]
+    event_column <- paste0(".pred_", event)
   }
+  list(mode = mode, event_column = event_column)
 }
 
-# Predict every row twice, once as treated and once as control
-predict_both_arms <- function(object, new_data) {
-  as_treated <- dplyr::mutate(new_data, !!object$treatment := object$treated_value)
-  as_control <- dplyr::mutate(new_data, !!object$treatment := object$control_value)
-
-  tibble::tibble(
-    .pred_control = predict_outcome(object, as_control),
-    .pred_treated = predict_outcome(object, as_treated)
-  )
+# Predicted outcome for every row from one fitted workflow: the mean for a
+# numeric outcome, or the probability of the event level for a binary outcome
+predict_outcome <- function(wf_fit, data, mode, event_column) {
+  if (mode == "regression") {
+    predict(wf_fit, data)[[".pred"]]
+  } else {
+    predict(wf_fit, data, type = "prob")[[event_column]]
+  }
 }

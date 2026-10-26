@@ -43,8 +43,11 @@ treatment as a predictor, and fits the outcome model on \code{data}.
 \details{
 Before the outcome model is fit, only the workflow's preprocessing (its
 formula or recipe) is run, and \code{fit()} stops if the treatment is not among
-the predictors or if a preprocessing step removed it. This way a mistake is
-caught before a possibly slow model fit.
+the predictors or if preprocessing removed it. To check the second, the
+preprocessing is run on up to 1,000 rows twice, once with everyone treated
+and once with everyone in control: if the processed predictors are the
+same, the treatment was removed. This way a mistake is caught before a
+possibly slow model fit.
 
 After fitting, a warning is given if flipping the treatment does not change
 any prediction on the training data. This means the model is ignoring the

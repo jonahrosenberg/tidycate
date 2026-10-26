@@ -73,3 +73,32 @@ treatment_values <- function(x, name, treated_level, call = caller_env()) {
   }
   values
 }
+
+# The name of the one column that `treatment` selects (design decision D1)
+select_treatment <- function(data, treatment, call = caller_env()) {
+  name <- names(dplyr::select(data, {{ treatment }}))
+  if (length(name) != 1) {
+    cli::cli_abort("{.arg treatment} must select exactly one column.", call = call)
+  }
+  name
+}
+
+# Does the treatment reach the model? Runs the workflow's preprocessing (its
+# formula or recipe, already prepared in `wf_pre`) on the first 1,000 rows
+# twice, once with everyone treated and once with everyone in control. If the
+# processed predictors differ, the treatment gets through. Unlike matching
+# column names, this works however preprocessing renames columns (dummy
+# variables, interactions, PCA), and the fixed number of rows keeps it cheap
+# on large data. No model is fit.
+treatment_reaches_model <- function(wf_pre, data, treatment, values) {
+  blueprint <- hardhat::extract_mold(wf_pre)$blueprint
+  rows <- dplyr::slice_head(data, n = 1000)
+
+  as_treated <- dplyr::mutate(rows, !!treatment := values$treated)
+  as_control <- dplyr::mutate(rows, !!treatment := values$control)
+
+  !identical(
+    hardhat::forge(as_treated, blueprint)$predictors,
+    hardhat::forge(as_control, blueprint)$predictors
+  )
+}

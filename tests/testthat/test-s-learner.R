@@ -125,11 +125,38 @@ test_that("fit() errors if the workflow doesn't use the treatment", {
 })
 
 test_that("fit() errors before fitting if preprocessing removes the treatment", {
+  toy <- sim_toy_data() |> dplyr::select(-tau)
+  # unfittable_spec() errors if a model is ever fit, so these errors must come
+  # from fit()'s check
+  removed <- workflows::workflow(
+    recipes::recipe(spend ~ ., data = toy) |> recipes::step_rm(emailed),
+    unfittable_spec()
+  )
+  subtracted <- workflows::workflow(spend ~ . - emailed, unfittable_spec())
+  expect_snapshot(error = TRUE, fit(s_learner(removed), data = toy, treatment = emailed))
+  expect_snapshot(error = TRUE, fit(s_learner(subtracted), data = toy, treatment = emailed))
+})
+
+test_that("a short treatment name is checked by its values, not its name", {
+  # `newbie` contains the letter "w", which fooled an earlier name-based check
+  toy <- sim_toy_data() |> dplyr::rename(w = emailed)
+  removed <- workflows::workflow(
+    recipes::recipe(spend ~ recency + history + newbie + w, data = toy) |>
+      recipes::step_rm(w),
+    unfittable_spec()
+  )
+  expect_snapshot(error = TRUE, fit(s_learner(removed), data = toy, treatment = w))
+})
+
+test_that("preprocessing that renames the treatment's columns is accepted", {
   toy <- sim_toy_data()
-  drops_treatment <- recipes::recipe(spend ~ recency + history + newbie + emailed, data = toy) |>
-    recipes::step_rm(emailed)
-  wf <- workflows::workflow(drops_treatment, parsnip::linear_reg())
-  expect_snapshot(error = TRUE, fit(s_learner(wf), data = toy, treatment = emailed))
+  # PCA mixes the treatment into PC1 and PC2, which don't carry its name
+  pca <- recipes::recipe(spend ~ recency + history + newbie + emailed, data = toy) |>
+    recipes::step_normalize(recipes::all_predictors()) |>
+    recipes::step_pca(recipes::all_predictors(), num_comp = 2)
+  wf <- workflows::workflow(pca, parsnip::linear_reg())
+  fitted <- fit(s_learner(wf), data = toy, treatment = emailed)
+  expect_s3_class(fitted, "s_learner_fit")
 })
 
 test_that("a treatment turned into dummy variables still counts as a predictor", {

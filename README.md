@@ -17,8 +17,8 @@ binary treatment varies across individuals: the conditional average
 treatment effect (CATE). If you can fit a model with a workflow, such as
 a boosted tree or a random forest, you can use it as a base learner.
 
-> **Status:** tidycate is in early development. The S-learner is
-> available; the T- and X-learners are next, and the interface may still
+> **Status:** tidycate is in early development. The S- and T-learners
+> are available; the X-learner is next, and the interface may still
 > change.
 
 ## Why meta-learners?
@@ -48,14 +48,15 @@ unrelated to the meta-learner that blends models in
 
 Available now:
 
-- The S-learner ([Künzel et al.,
-  2019](https://doi.org/10.1073/pnas.1804597116)), `s_learner()`, for
-  numeric and binary outcomes, with `fit()` and `predict()` methods that
-  return a tibble with one effect estimate per row
+- The S- and T-learners ([Künzel et al.,
+  2019](https://doi.org/10.1073/pnas.1804597116)), `s_learner()` and
+  `t_learner()`, for numeric and binary outcomes, with `fit()` and
+  `predict()` methods that return a tibble with one effect estimate per
+  row
 
 Planned:
 
-- T- and X-learners
+- The X-learner
 - R- and DR-learners with automatic cross-fitting
 - Uplift metrics, such as Qini curves, and diagnostics for propensity
   score overlap

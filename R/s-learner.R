@@ -41,14 +41,7 @@
 #' predict(fitted, new_data = head(emails), type = "potential_outcomes")
 #' @export
 s_learner <- function(outcome_model) {
-  if (!inherits(outcome_model, "workflow")) {
-    cli::cli_abort(
-      "{.arg outcome_model} must be a workflow, not {.obj_type_friendly {outcome_model}}."
-    )
-  }
-  if (workflows::is_trained_workflow(outcome_model)) {
-    cli::cli_abort("{.arg outcome_model} must be an unfitted workflow.")
-  }
+  check_unfitted_workflow(outcome_model)
 
   structure(
     list(outcome_model = outcome_model),
@@ -77,8 +70,11 @@ s_learner <- function(outcome_model) {
 #' @details
 #' Before the outcome model is fit, only the workflow's preprocessing (its
 #' formula or recipe) is run, and `fit()` stops if the treatment is not among
-#' the predictors or if a preprocessing step removed it. This way a mistake is
-#' caught before a possibly slow model fit.
+#' the predictors or if preprocessing removed it. To check the second, the
+#' preprocessing is run on up to 1,000 rows twice, once with everyone treated
+#' and once with everyone in control: if the processed predictors are the
+#' same, the treatment was removed. This way a mistake is caught before a
+#' possibly slow model fit.
 #'
 #' After fitting, a warning is given if flipping the treatment does not change
 #' any prediction on the training data. This means the model is ignoring the
@@ -100,10 +96,7 @@ fit.s_learner <- function(object, data, treatment, treated_level = NULL,
   }
 
   # Which column is the treatment (D1), and is it coded correctly (D2)?
-  treatment_name <- names(dplyr::select(data, {{ treatment }}))
-  if (length(treatment_name) != 1) {
-    cli::cli_abort("{.arg treatment} must select exactly one column.")
-  }
+  treatment_name <- select_treatment(data, {{ treatment }})
   values <- treatment_values(data[[treatment_name]], treatment_name, treated_level)
 
   # D3: the S-learner's outcome model must use the treatment as a predictor.
@@ -116,31 +109,18 @@ fit.s_learner <- function(object, data, treatment, treated_level = NULL,
       "i" = "Add it to the workflow's formula or recipe."
     ))
   }
-  if (!any(grepl(treatment_name, processed_predictor_names(wf_pre), fixed = TRUE))) {
+  if (!treatment_reaches_model(wf_pre, data, treatment_name, values)) {
     cli::cli_abort(c(
       "Preprocessing removed {.field {treatment_name}}, so the outcome model can't use it as a predictor.",
-      "i" = "Check the workflow's recipe for a step that drops or renames {.field {treatment_name}}."
+      "i" = "Check the workflow's formula or recipe for a term or step that drops it, such as {.code - {treatment_name}} or {.code step_rm({treatment_name})}."
     ))
   }
 
+  # Numeric or binary outcome? For binary, which probability is the event?
+  outcome <- outcome_info(wf_pre, event_level)
+
   # Fit the outcome model on all the data
   wf_fit <- fit(object$outcome_model, data = data)
-
-  # Binary outcomes: which predicted-probability column is the event?
-  mode <- hardhat::extract_spec_parsnip(wf_fit)$mode
-  event_column <- NULL
-  if (mode == "classification") {
-    outcome_levels <- hardhat::extract_mold(wf_fit) |>
-      purrr::pluck("blueprint", "ptypes", "outcomes", 1) |>
-      levels()
-    if (length(outcome_levels) != 2) {
-      cli::cli_abort(
-        "Classification outcomes must have exactly two levels, not {length(outcome_levels)}."
-      )
-    }
-    event <- if (event_level == "first") outcome_levels[1] else outcome_levels[2]
-    event_column <- paste0(".pred_", event)
-  }
 
   fitted <- structure(
     list(
@@ -148,8 +128,8 @@ fit.s_learner <- function(object, data, treatment, treated_level = NULL,
       treatment = treatment_name,
       treated_value = values$treated,
       control_value = values$control,
-      mode = mode,
-      event_column = event_column
+      mode = outcome$mode,
+      event_column = outcome$event_column
     ),
     class = c("s_learner_fit", "cate_fit")
   )
@@ -196,4 +176,16 @@ predict.s_learner_fit <- function(object, new_data,
   } else {
     both
   }
+}
+
+# Predict every row twice with the one outcome model, once as treated and
+# once as control
+predict_both_arms <- function(object, new_data) {
+  as_treated <- dplyr::mutate(new_data, !!object$treatment := object$treated_value)
+  as_control <- dplyr::mutate(new_data, !!object$treatment := object$control_value)
+
+  tibble::tibble(
+    .pred_control = predict_outcome(object$fit, as_control, object$mode, object$event_column),
+    .pred_treated = predict_outcome(object$fit, as_treated, object$mode, object$event_column)
+  )
 }

@@ -101,11 +101,29 @@
 # fit() errors before fitting if preprocessing removes the treatment
 
     Code
-      fit(s_learner(wf), data = toy, treatment = emailed)
+      fit(s_learner(removed), data = toy, treatment = emailed)
     Condition
       Error in `fit()`:
       ! Preprocessing removed emailed, so the outcome model can't use it as a predictor.
-      i Check the workflow's recipe for a step that drops or renames emailed.
+      i Check the workflow's formula or recipe for a term or step that drops it, such as `- emailed` or `step_rm(emailed)`.
+
+---
+
+    Code
+      fit(s_learner(subtracted), data = toy, treatment = emailed)
+    Condition
+      Error in `fit()`:
+      ! Preprocessing removed emailed, so the outcome model can't use it as a predictor.
+      i Check the workflow's formula or recipe for a term or step that drops it, such as `- emailed` or `step_rm(emailed)`.
+
+# a short treatment name is checked by its values, not its name
+
+    Code
+      fit(s_learner(removed), data = toy, treatment = w)
+    Condition
+      Error in `fit()`:
+      ! Preprocessing removed w, so the outcome model can't use it as a predictor.
+      i Check the workflow's formula or recipe for a term or step that drops it, such as `- w` or `step_rm(w)`.
 
 # fit() warns if the model ignores the treatment
 
