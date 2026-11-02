@@ -1,0 +1,92 @@
+# Check a learner's `propensity` argument (design decision D6): either a
+# known chance of treatment strictly between 0 and 1, or an unfitted
+# classification workflow that predicts the treatment
+check_propensity <- function(propensity, call = caller_env()) {
+  if (is.numeric(propensity)) {
+    if (length(propensity) != 1 || is.na(propensity) || propensity <= 0 || propensity >= 1) {
+      cli::cli_abort(
+        c(
+          "A numeric {.arg propensity} must be a single number strictly between 0 and 1.",
+          "i" = "It is each unit's chance of being treated, so 0 or 1 would leave one group empty."
+        ),
+        call = call
+      )
+    }
+  } else if (inherits(propensity, "workflow")) {
+    if (workflows::is_trained_workflow(propensity)) {
+      cli::cli_abort("The {.arg propensity} workflow must be unfitted.", call = call)
+    }
+    mode <- hardhat::extract_spec_parsnip(propensity)$mode
+    if (mode != "classification") {
+      cli::cli_abort(
+        c(
+          "The {.arg propensity} workflow must be a classification model, not {.val {mode}}.",
+          "i" = "It predicts each unit's chance of being treated, e.g. with {.code logistic_reg()}."
+        ),
+        call = call
+      )
+    }
+  } else {
+    cli::cli_abort(
+      "{.arg propensity} must be a number or a workflow, not {.obj_type_friendly {propensity}}.",
+      call = call
+    )
+  }
+  invisible(propensity)
+}
+
+# The treatment column as a factor, since a classification workflow needs a
+# factor outcome. Factor treatments are left as they are; other codings
+# become a factor exactly as factor() makes one, so a recipe created from
+# data with factor(<treatment>) has matching levels. The propensity is read
+# from the treated value's probability column by name, so the level order
+# doesn't matter.
+treatment_as_factor <- function(x) {
+  if (is.factor(x)) x else factor(x)
+}
+
+# Get ready to fit a propensity workflow, before any model is fit: convert
+# the treatment to a factor, run only the workflow's preprocessing, and
+# check that its outcome is the treatment. Returns the data to fit it on.
+prepare_propensity <- function(propensity, data, treatment, call = caller_env()) {
+  data[[treatment]] <- treatment_as_factor(data[[treatment]])
+
+  # A recipe created from data where the treatment wasn't a factor fails
+  # here, so explain the fix along with recipes' own error
+  wf_pre <- tryCatch(
+    workflows::.fit_pre(propensity, data),
+    error = function(e) {
+      cli::cli_abort(
+        c(
+          "Couldn't prepare the {.arg propensity} workflow with {.field {treatment}} as a factor.",
+          "i" = "The propensity model is a classification model, which needs a factor outcome, so {.fn fit} converts {.field {treatment}} to a factor first.",
+          "i" = "If the workflow uses a recipe, create the recipe from data where {.field {treatment}} is already a factor, e.g. {.code recipe({treatment} ~ ..., data = mutate(train, {treatment} = factor({treatment})))}."
+        ),
+        parent = e,
+        call = call
+      )
+    }
+  )
+
+  outcome <- names(hardhat::extract_mold(wf_pre)$blueprint$ptypes$outcomes)
+  if (!identical(outcome, treatment)) {
+    cli::cli_abort(
+      c(
+        "The {.arg propensity} workflow must predict {.field {treatment}}, not {.field {outcome}}.",
+        "i" = "It estimates each unit's chance of being treated, e.g. {.code workflow({treatment} ~ <features>, logistic_reg())}."
+      ),
+      call = call
+    )
+  }
+  data
+}
+
+# Each row's propensity: the known number, or the fitted workflow's predicted
+# probability of the treated value
+predict_propensity <- function(propensity, new_data, treated_value) {
+  if (is.numeric(propensity)) {
+    propensity
+  } else {
+    predict(propensity, new_data, type = "prob")[[paste0(".pred_", treated_value)]]
+  }
+}

@@ -1,5 +1,13 @@
 # tidycate (development version)
 
+* Added the X-learner. `x_learner()` takes a tidymodels workflow for the
+  outcome model, an optional model specification for the effect models, and a
+  propensity: a known number, or a classification workflow that estimates it.
+  `fit()` fits the outcome model in each treatment group, estimates each unit's
+  effect from the other group's model, and fits the effect models to those
+  estimates. `predict()` returns the propensity-weighted estimated effect
+  (`.pred_cate`). Numeric and binary outcomes are supported.
+
 * Added the T-learner. `t_learner()` creates a learner from any tidymodels
   workflow that leaves out the treatment, `fit()` fits it separately on the
   treated and control units, and `predict()` returns the estimated effect

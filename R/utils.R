@@ -23,9 +23,10 @@ predictor_names <- function(wf) {
 
 # What kind of outcome the workflow models, read once its preprocessing has
 # been run (before any model is fit): the model's mode and, for a binary
-# outcome, the predicted-probability column of the event level
+# outcome, the event level and its predicted-probability column
 outcome_info <- function(wf_pre, event_level, call = caller_env()) {
   mode <- hardhat::extract_spec_parsnip(wf_pre)$mode
+  event <- NULL
   event_column <- NULL
   if (mode == "classification") {
     outcome_levels <- hardhat::extract_mold(wf_pre) |>
@@ -40,7 +41,7 @@ outcome_info <- function(wf_pre, event_level, call = caller_env()) {
     event <- if (event_level == "first") outcome_levels[1] else outcome_levels[2]
     event_column <- paste0(".pred_", event)
   }
-  list(mode = mode, event_column = event_column)
+  list(mode = mode, event = event, event_column = event_column)
 }
 
 # Predicted outcome for every row from one fitted workflow: the mean for a
