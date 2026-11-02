@@ -49,5 +49,5 @@ predict(fitted, new_data = head(emails))
 predict(fitted, new_data = head(emails), type = "potential_outcomes")
 }
 \seealso{
-\code{\link[=fit.s_learner]{fit.s_learner()}}, \code{\link[=predict.s_learner_fit]{predict.s_learner_fit()}}
+\code{\link[=fit.s_learner]{fit.s_learner()}}, \code{\link[=predict.s_learner_fit]{predict.s_learner_fit()}}, \code{\link[=x_learner]{x_learner()}}
 }

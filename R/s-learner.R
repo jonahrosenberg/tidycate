@@ -19,7 +19,7 @@
 #' @return An unfitted `s_learner` object, to be passed to
 #'   [fit()][fit.s_learner()].
 #'
-#' @seealso [fit.s_learner()], [predict.s_learner_fit()]
+#' @seealso [fit.s_learner()], [predict.s_learner_fit()], [x_learner()]
 #'
 #' @examples
 #' # A small randomized email campaign: the email raises spending more for

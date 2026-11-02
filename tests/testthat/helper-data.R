@@ -27,6 +27,21 @@ per_arm_wf <- function() {
   workflows::workflow(spend ~ recency + history + newbie, parsnip::linear_reg())
 }
 
+# Regression tree workflow for per-group outcome models: deterministic, and
+# different from the linear effect models it is paired with in X-learner tests
+per_arm_tree_wf <- function() {
+  workflows::workflow(
+    spend ~ recency + history + newbie,
+    parsnip::decision_tree(mode = "regression")
+  )
+}
+
+# Logistic regression workflow that predicts the treatment, for learners
+# that estimate the propensity
+propensity_wf <- function() {
+  workflows::workflow(emailed ~ recency + history + newbie, parsnip::logistic_reg())
+}
+
 # A linear model that errors if it is ever fit. Its engine argument is only
 # evaluated when the model is fit, so an error from fit()'s own checks means
 # the check came before any model fit.

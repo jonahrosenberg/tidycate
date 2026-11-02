@@ -48,15 +48,14 @@ unrelated to the meta-learner that blends models in
 
 Available now:
 
-- The S- and T-learners ([Künzel et al.,
-  2019](https://doi.org/10.1073/pnas.1804597116)), `s_learner()` and
-  `t_learner()`, for numeric and binary outcomes, with `fit()` and
-  `predict()` methods that return a tibble with one effect estimate per
-  row
+- The S-, T-, and X-learners ([Künzel et al.,
+  2019](https://doi.org/10.1073/pnas.1804597116)), `s_learner()`,
+  `t_learner()`, and `x_learner()`, for numeric and binary outcomes,
+  with `fit()` and `predict()` methods that return a tibble with one
+  effect estimate per row
 
 Planned:
 
-- The X-learner
 - R- and DR-learners with automatic cross-fitting
 - Uplift metrics, such as Qini curves, and diagnostics for propensity
   score overlap

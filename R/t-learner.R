@@ -19,7 +19,8 @@
 #' @return An unfitted `t_learner` object, to be passed to
 #'   [fit()][fit.t_learner()].
 #'
-#' @seealso [fit.t_learner()], [predict.t_learner_fit()], [s_learner()]
+#' @seealso [fit.t_learner()], [predict.t_learner_fit()], [s_learner()],
+#'   [x_learner()]
 #'
 #' @examples
 #' # A small randomized email campaign: the email raises spending more for
