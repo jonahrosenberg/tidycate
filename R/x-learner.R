@@ -25,11 +25,12 @@
 #'   outcome) or a classification with two classes (binary outcome).
 #' @param effect_model A parsnip model specification for the effect models,
 #'   such as [parsnip::linear_reg()], or `NULL` (default) to reuse
-#'   `outcome_model`'s model. The effect models use `outcome_model`'s
-#'   preprocessing (its formula or recipe), so give only the model, not a
-#'   workflow. Estimated effects are numbers, so this must be a regression
-#'   model; a specification with no mode set is set to regression, with a
-#'   warning. Required when the outcome is binary.
+#'   `outcome_model`'s model, with a warning. The effect models use
+#'   `outcome_model`'s formula or recipe, so give only the model, not a
+#'   workflow; the predictors are encoded the way the effect model expects
+#'   (see [fit.x_learner()]). Estimated effects are numbers, so this must be a
+#'   regression model; a specification with no mode set is set to regression,
+#'   with a warning. Required when the outcome is binary.
 #' @param propensity Each unit's chance of being treated: a single number
 #'   strictly between 0 and 1 when it is known (e.g., `0.5` in a 50/50
 #'   randomized experiment), or an unfitted classification
@@ -55,13 +56,17 @@
 #' wf <- workflows::workflow(spend ~ recency, parsnip::linear_reg())
 #'
 #' # The email was a 50/50 coin flip, so the propensity is known
-#' fitted <- x_learner(wf, propensity = 0.5) |>
+#' fitted <- x_learner(wf, effect_model = parsnip::linear_reg(), propensity = 0.5) |>
 #'   fit(data = emails, treatment = emailed)
 #' predict(fitted, new_data = head(emails))
 #'
 #' # Or estimate the propensity with a classification workflow
 #' propensity_wf <- workflows::workflow(emailed ~ recency, parsnip::logistic_reg())
-#' estimated <- x_learner(wf, propensity = propensity_wf) |>
+#' estimated <- x_learner(
+#'   wf,
+#'   effect_model = parsnip::linear_reg(),
+#'   propensity = propensity_wf
+#' ) |>
 #'   fit(data = emails, treatment = emailed)
 #' predict(estimated, new_data = head(emails))
 #' @export
@@ -75,6 +80,10 @@ x_learner <- function(outcome_model, effect_model = NULL, propensity) {
     ))
   }
   check_propensity(propensity)
+
+  # With no effect_model, reuse the outcome model's (D5). Last, so its
+  # warning only appears once every check has passed.
+  effect_model <- effect_model %||% default_effect_model(outcome_model)
 
   structure(
     list(outcome_model = outcome_model, effect_model = effect_model, propensity = propensity),
@@ -96,10 +105,14 @@ x_learner <- function(outcome_model, effect_model = NULL, propensity) {
 #' outcome model, as for [fit.t_learner()], and that a propensity workflow's
 #' outcome is the treatment column.
 #'
-#' The effect models are fit on each group's predictors exactly as that
-#' group's outcome model saw them after its formula or recipe, and new data is
-#' run through the same fitted preprocessing before they predict. The outcome
-#' column is never changed, so recipe steps on the outcome are safe. Because
+#' The effect models use the outcome model's formula or recipe, estimated on
+#' each group's data with the effect model in place of the outcome model. A
+#' formula therefore encodes the predictors the way the effect model expects:
+#' dummy variables for a linear model or xgboost, factors left as they are for
+#' a random forest. So, for example, a random forest outcome model can be
+#' paired with an xgboost effect model. New data is run through the same
+#' fitted preprocessing before the effect models predict. The outcome column
+#' is never changed, so recipe steps on the outcome are safe. Because
 #' each unit's estimated effect is matched to its own row, preprocessing that
 #' removes rows (such as [recipes::step_naomit()]) isn't supported: remove
 #' those rows from `data` first.
@@ -153,6 +166,11 @@ fit.x_learner <- function(object, data, treatment, treated_level = NULL,
   data_treated <- data[in_treated, , drop = FALSE]
   data_control <- data[!in_treated, , drop = FALSE]
 
+  # D4: each group's effect model gets its own preprocessing, prepared before
+  # any model is fit
+  effect_pre_treated <- effect_preprocessing(object$outcome_model, object$effect_model, data_treated)
+  effect_pre_control <- effect_preprocessing(object$outcome_model, object$effect_model, data_control)
+
   # Step 1: one outcome model per treatment group
   outcome_treated <- fit(object$outcome_model, data = data_treated)
   outcome_control <- fit(object$outcome_model, data = data_control)
@@ -173,11 +191,9 @@ fit.x_learner <- function(object, data, treatment, treated_level = NULL,
   effects_control <- predict_outcome(outcome_treated, data_control, outcome$mode, outcome$event_column) -
     observed_control
 
-  # Step 3: one effect model per treatment group (D4). With no effect_model,
-  # reuse the outcome model's (D5).
-  effect_spec <- object$effect_model %||% hardhat::extract_spec_parsnip(object$outcome_model)
-  effect_treated <- fit_effect(effect_spec, outcome_treated, effects_treated)
-  effect_control <- fit_effect(effect_spec, outcome_control, effects_control)
+  # Step 3: one effect model per treatment group (D4)
+  effect_treated <- fit_effect(object$effect_model, effect_pre_treated, effects_treated)
+  effect_control <- fit_effect(object$effect_model, effect_pre_control, effects_control)
 
   # The propensity: the known number, or the workflow fit on all the data
   propensity <- object$propensity
@@ -191,6 +207,8 @@ fit.x_learner <- function(object, data, treatment, treated_level = NULL,
       # added later (D11)
       outcome_fits = list(control = outcome_control, treated = outcome_treated),
       effect_fits = list(control = effect_control, treated = effect_treated),
+      # Each effect model's fitted preprocessing, for processing new data
+      effect_preprocessing = list(control = effect_pre_control, treated = effect_pre_treated),
       propensity = propensity,
       treatment = treatment_name,
       treated_value = values$treated,
@@ -233,8 +251,8 @@ predict.x_learner_fit <- function(object, new_data, type = "cate", ...) {
   }
   type <- arg_match(type, "cate")
 
-  effect_control <- predict_effect(object$effect_fits$control, object$outcome_fits$control, new_data)
-  effect_treated <- predict_effect(object$effect_fits$treated, object$outcome_fits$treated, new_data)
+  effect_control <- predict_effect(object$effect_fits$control, object$effect_preprocessing$control, new_data)
+  effect_treated <- predict_effect(object$effect_fits$treated, object$effect_preprocessing$treated, new_data)
   propensity <- predict_propensity(object$propensity, new_data, object$treated_value)
 
   tibble::tibble(.pred_cate = propensity * effect_control + (1 - propensity) * effect_treated)
@@ -295,6 +313,17 @@ check_effect_model <- function(effect_model, outcome_model, call = caller_env())
   effect_model
 }
 
+# The default effect model when `effect_model` is NULL: `outcome_model`'s own
+# model specification (D5), with a warning saying so
+default_effect_model <- function(outcome_model) {
+  effect_model <- hardhat::extract_spec_parsnip(outcome_model)
+  cli::cli_warn(c(
+    "No {.arg effect_model} was given, so the effect models reuse {.arg outcome_model}'s model ({.fn {class(effect_model)[1]}}).",
+    "i" = "Set {.arg effect_model} to choose it yourself, e.g. {.code effect_model = linear_reg()}."
+  ))
+  effect_model
+}
+
 # Each unit's observed outcome as a number, as its group's outcome model saw
 # it after preprocessing: the value itself for a numeric outcome, or 1/0 for
 # the event level of a binary outcome. Reading it from the processed data
@@ -305,19 +334,29 @@ observed_outcome <- function(outcome_fit, outcome) {
   if (outcome$mode == "regression") y else as.numeric(y == outcome$event)
 }
 
+# One group's preprocessing for its effect model (design decision D4): the
+# outcome model's formula or recipe, estimated on `data` with the effect model
+# swapped in. With a formula, workflows encodes the predictors for the model's
+# engine (an lm gets an "(Intercept)" column and dummy variables, a random
+# forest keeps factors as they are, xgboost gets one-hot columns), so this
+# gives the effect model predictors it can use. Only preprocessing runs, and
+# the outcome column is never touched, so this works for any formula or
+# recipe, including one for a binary outcome.
+effect_preprocessing <- function(outcome_model, effect_model, data) {
+  workflows::.fit_pre(workflows::update_model(outcome_model, effect_model), data)
+}
+
 # Fit the effect model on one group's estimated effects, using that group's
-# predictors exactly as its outcome model saw them after preprocessing
-# (design decision D4). The outcome column is never touched, so this works
-# for any formula or recipe, including one for a binary outcome.
-fit_effect <- function(effect_spec, outcome_fit, effects) {
-  predictors <- hardhat::extract_mold(outcome_fit)$predictors
+# preprocessed predictors
+fit_effect <- function(effect_spec, effect_pre, effects) {
+  predictors <- hardhat::extract_mold(effect_pre)$predictors
   parsnip::fit_xy(effect_spec, x = predictors, y = effects)
 }
 
 # An effect model's predictions for new data, after running new_data through
 # the same fitted preprocessing the effect model was trained on
-predict_effect <- function(effect_fit, outcome_fit, new_data) {
-  blueprint <- hardhat::extract_mold(outcome_fit)$blueprint
+predict_effect <- function(effect_fit, effect_pre, new_data) {
+  blueprint <- hardhat::extract_mold(effect_pre)$blueprint
   predictors <- hardhat::forge(new_data, blueprint)$predictors
   predict(effect_fit, predictors)[[".pred"]]
 }

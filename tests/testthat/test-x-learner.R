@@ -2,7 +2,8 @@
 # group, each unit's effect from the other group's model, effect models per
 # group, and a propensity-weighted combination. `propensity` is a number or a
 # function of new data.
-hand_built_x <- function(data, new_data, outcome_wf, effect_spec, propensity) {
+hand_built_x <- function(data, new_data, outcome_wf, effect_spec, propensity,
+                         effect_formula = effect ~ recency + history + newbie) {
   treated <- dplyr::filter(data, emailed == 1)
   control <- dplyr::filter(data, emailed == 0)
   outcome_treated <- fit(outcome_wf, data = treated)
@@ -10,7 +11,7 @@ hand_built_x <- function(data, new_data, outcome_wf, effect_spec, propensity) {
 
   treated$effect <- treated$spend - predict(outcome_control, treated)$.pred
   control$effect <- predict(outcome_treated, control)$.pred - control$spend
-  effect_wf <- workflows::workflow(effect ~ recency + history + newbie, effect_spec)
+  effect_wf <- workflows::workflow(effect_formula, effect_spec)
   effect_treated <- fit(effect_wf, data = treated)
   effect_control <- fit(effect_wf, data = control)
 
@@ -18,10 +19,15 @@ hand_built_x <- function(data, new_data, outcome_wf, effect_spec, propensity) {
   g * predict(effect_control, new_data)$.pred + (1 - g) * predict(effect_treated, new_data)$.pred
 }
 
+# A linear X-learner: linear outcome and effect models
+linear_x <- function(propensity = 0.5) {
+  x_learner(per_arm_wf(), effect_model = parsnip::linear_reg(), propensity = propensity)
+}
+
 # Constructor -------------------------------------------------------------
 
 test_that("x_learner() returns an unfitted learner", {
-  learner <- x_learner(per_arm_wf(), propensity = 0.5)
+  learner <- linear_x()
   expect_s3_class(learner, c("x_learner", "cate_learner"))
 })
 
@@ -42,6 +48,11 @@ test_that("an effect model with no mode is set to regression, with a warning", {
     learner <- x_learner(per_arm_wf(), effect_model = parsnip::decision_tree(), propensity = 0.5)
   )
   expect_identical(learner$effect_model$mode, "regression")
+})
+
+test_that("with no effect model, the outcome model's is reused, with a warning", {
+  expect_snapshot(learner <- x_learner(per_arm_tree_wf(), propensity = 0.5))
+  expect_identical(learner$effect_model, hardhat::extract_spec_parsnip(per_arm_tree_wf()))
 })
 
 test_that("a binary outcome needs an effect model", {
@@ -67,16 +78,17 @@ test_that("x_learner() checks `propensity`", {
 
 test_that("fit() returns outcome and effect models for each treatment group", {
   toy <- sim_toy_data()
-  fitted <- fit(x_learner(per_arm_wf(), propensity = 0.5), data = toy, treatment = emailed)
+  fitted <- fit(linear_x(), data = toy, treatment = emailed)
   expect_s3_class(fitted, c("x_learner_fit", "cate_fit"))
   expect_identical(fitted$treatment, "emailed")
   expect_named(fitted$outcome_fits, c("control", "treated"))
   expect_named(fitted$effect_fits, c("control", "treated"))
+  expect_named(fitted$effect_preprocessing, c("control", "treated"))
 })
 
 test_that("predict() returns one row per row of new_data", {
   toy <- sim_toy_data()
-  fitted <- fit(x_learner(per_arm_wf(), propensity = 0.5), data = toy, treatment = emailed)
+  fitted <- fit(linear_x(), data = toy, treatment = emailed)
 
   cate <- predict(fitted, new_data = toy[1:10, ])
   expect_s3_class(cate, "tbl_df")
@@ -86,14 +98,14 @@ test_that("predict() returns one row per row of new_data", {
 
 test_that("predict() has no potential outcomes and validates `type`", {
   toy <- sim_toy_data()
-  fitted <- fit(x_learner(per_arm_wf(), propensity = 0.5), data = toy, treatment = emailed)
+  fitted <- fit(linear_x(), data = toy, treatment = emailed)
   expect_snapshot(error = TRUE, predict(fitted, new_data = toy, type = "potential_outcomes"))
   expect_snapshot(error = TRUE, predict(fitted, new_data = toy, type = "probability"))
 })
 
 test_that("predict() does not need the treatment column", {
   toy <- sim_toy_data()
-  fitted <- fit(x_learner(per_arm_wf(), propensity = propensity_wf()), data = toy, treatment = emailed)
+  fitted <- fit(linear_x(propensity_wf()), data = toy, treatment = emailed)
   expect_equal(
     predict(fitted, new_data = dplyr::select(toy, -emailed)),
     predict(fitted, new_data = toy)
@@ -104,7 +116,7 @@ test_that("a linear X-learner matches the linear T-learner", {
   # Regressing (outcome - a linear prediction) on the same predictors gives
   # the difference of the two groups' coefficients, which is the T-learner
   toy <- sim_toy_data()
-  x_fit <- fit(x_learner(per_arm_wf(), propensity = 0.5), data = toy, treatment = emailed)
+  x_fit <- fit(linear_x(), data = toy, treatment = emailed)
   t_fit <- fit(t_learner(per_arm_wf()), data = toy, treatment = emailed)
   expect_equal(predict(x_fit, new_data = toy), predict(t_fit, new_data = toy))
 })
@@ -138,9 +150,47 @@ test_that("a propensity workflow is fit on all the data and weights each unit", 
   expect_equal(predict(fitted, new_data = toy)$.pred_cate, hand_built)
 })
 
+test_that("effect models get predictors encoded for their own engine", {
+  # A tree outcome model keeps a factor predictor as a factor, but xgboost
+  # needs numbers, so the effect models must encode the predictors themselves
+  skip_if_not_installed("xgboost")
+  toy <- sim_toy_data() |>
+    dplyr::mutate(segment = factor(rep(c("a", "b", "c", "d"), length.out = dplyr::n())))
+  outcome_wf <- workflows::workflow(
+    spend ~ recency + history + newbie + segment,
+    parsnip::decision_tree(mode = "regression")
+  )
+  effect_spec <- parsnip::boost_tree(mode = "regression")
+  fitted <- fit(
+    x_learner(outcome_wf, effect_model = effect_spec, propensity = 0.5),
+    data = toy,
+    treatment = emailed
+  )
+  hand_built <- hand_built_x(
+    toy, toy, outcome_wf, effect_spec, propensity = 0.5,
+    effect_formula = effect ~ recency + history + newbie + segment
+  )
+  expect_equal(predict(fitted, new_data = toy)$.pred_cate, hand_built)
+})
+
+test_that("a linear outcome model's intercept column doesn't reach other effect models", {
+  # A formula gives an lm an "(Intercept)" column, which a tree would see as
+  # a constant predictor
+  toy <- sim_toy_data()
+  fitted <- fit(
+    x_learner(per_arm_wf(), effect_model = parsnip::decision_tree(mode = "regression"), propensity = 0.5),
+    data = toy,
+    treatment = emailed
+  )
+  for (group in c("control", "treated")) {
+    predictors <- hardhat::extract_mold(fitted$effect_preprocessing[[group]])$predictors
+    expect_named(predictors, c("recency", "history", "newbie"))
+  }
+})
+
 test_that("the X-learner recovers the true effect", {
   toy <- sim_toy_data(n = 2000)
-  fitted <- fit(x_learner(per_arm_wf(), propensity = 0.5), data = toy, treatment = emailed)
+  fitted <- fit(linear_x(), data = toy, treatment = emailed)
   cate <- predict(fitted, new_data = toy)$.pred_cate
   expect_lt(sqrt(mean((cate - toy$tau)^2)), 0.5)
 })
@@ -177,7 +227,7 @@ test_that("0/1, logical, factor, and character treatments give the same effects"
 
 test_that("fit() errors on badly specified treatments", {
   toy <- sim_toy_data()
-  learner <- x_learner(per_arm_wf(), propensity = 0.5)
+  learner <- linear_x()
 
   expect_snapshot(error = TRUE, fit(learner, data = toy))
   expect_snapshot(error = TRUE, fit(learner, data = toy, treatment = c(emailed, newbie)))
@@ -191,17 +241,16 @@ test_that("fit() errors before fitting if the outcome model uses the treatment",
   # from fit()'s checks
   toy <- sim_toy_data() |> dplyr::select(-tau)
   all_columns <- workflows::workflow(spend ~ ., unfittable_spec())
-  expect_snapshot(error = TRUE, fit(x_learner(all_columns, propensity = 0.5), data = toy, treatment = emailed))
+  learner <- x_learner(all_columns, effect_model = parsnip::linear_reg(), propensity = 0.5)
+  expect_snapshot(error = TRUE, fit(learner, data = toy, treatment = emailed))
 })
 
 test_that("fit() errors before fitting if the propensity workflow doesn't predict the treatment", {
   toy <- sim_toy_data() |> dplyr::mutate(newbie = factor(newbie))
   outcome_wf <- workflows::workflow(spend ~ recency + history, unfittable_spec())
   wrong_outcome <- workflows::workflow(newbie ~ recency, parsnip::logistic_reg())
-  expect_snapshot(
-    error = TRUE,
-    fit(x_learner(outcome_wf, propensity = wrong_outcome), data = toy, treatment = emailed)
-  )
+  learner <- x_learner(outcome_wf, effect_model = parsnip::linear_reg(), propensity = wrong_outcome)
+  expect_snapshot(error = TRUE, fit(learner, data = toy, treatment = emailed))
 })
 
 test_that("a propensity recipe needs the treatment as a factor", {
@@ -211,7 +260,7 @@ test_that("a propensity recipe needs the treatment as a factor", {
   # change between versions
   expect_error(
     fit(
-      x_learner(per_arm_wf(), propensity = workflows::workflow(numeric_recipe, parsnip::logistic_reg())),
+      linear_x(workflows::workflow(numeric_recipe, parsnip::logistic_reg())),
       data = toy,
       treatment = emailed
     ),
@@ -239,7 +288,8 @@ test_that("fit() errors if preprocessing removes rows", {
   removes_rows <- recipes::recipe(spend ~ recency + history + newbie, data = toy) |>
     recipes::step_naomit(recipes::all_predictors())
   wf <- workflows::workflow(removes_rows, parsnip::linear_reg())
-  expect_snapshot(error = TRUE, fit(x_learner(wf, propensity = 0.5), data = toy, treatment = emailed))
+  learner <- x_learner(wf, effect_model = parsnip::linear_reg(), propensity = 0.5)
+  expect_snapshot(error = TRUE, fit(learner, data = toy, treatment = emailed))
 })
 
 # Binary outcomes ---------------------------------------------------------

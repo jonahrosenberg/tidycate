@@ -50,6 +50,15 @@
       `effect_model` had no mode, so it was set to "regression".
       i Effect models are always regressions: they predict estimated effects, which are numbers.
 
+# with no effect model, the outcome model's is reused, with a warning
+
+    Code
+      learner <- x_learner(per_arm_tree_wf(), propensity = 0.5)
+    Condition
+      Warning:
+      No `effect_model` was given, so the effect models reuse `outcome_model`'s model (`decision_tree()`).
+      i Set `effect_model` to choose it yourself, e.g. `effect_model = linear_reg()`.
+
 # a binary outcome needs an effect model
 
     Code
@@ -166,7 +175,7 @@
 # fit() errors before fitting if the outcome model uses the treatment
 
     Code
-      fit(x_learner(all_columns, propensity = 0.5), data = toy, treatment = emailed)
+      fit(learner, data = toy, treatment = emailed)
     Condition
       Error in `fit()`:
       ! The X-learner's outcome model can't use emailed as a predictor.
@@ -176,7 +185,7 @@
 # fit() errors before fitting if the propensity workflow doesn't predict the treatment
 
     Code
-      fit(x_learner(outcome_wf, propensity = wrong_outcome), data = toy, treatment = emailed)
+      fit(learner, data = toy, treatment = emailed)
     Condition
       Error in `fit()`:
       ! The `propensity` workflow must predict emailed, not newbie.
@@ -185,7 +194,7 @@
 # fit() errors if preprocessing removes rows
 
     Code
-      fit(x_learner(wf, propensity = 0.5), data = toy, treatment = emailed)
+      fit(learner, data = toy, treatment = emailed)
     Condition
       Error in `fit()`:
       ! The X-learner can't use preprocessing that removes rows (e.g., `step_naomit()`).

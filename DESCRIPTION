@@ -18,7 +18,8 @@ BugReports: https://github.com/jonahrosenberg/tidycate/issues
 Suggests:
     recipes,
     rpart,
-    testthat (>= 3.0.0)
+    testthat (>= 3.0.0),
+    xgboost
 Config/testthat/edition: 3
 Imports: 
     cli,

@@ -43,13 +43,17 @@ emails <- data.frame(recency, emailed, spend)
 wf <- workflows::workflow(spend ~ recency, parsnip::linear_reg())
 
 # The email was a 50/50 coin flip, so the propensity is known
-fitted <- x_learner(wf, propensity = 0.5) |>
+fitted <- x_learner(wf, effect_model = parsnip::linear_reg(), propensity = 0.5) |>
   fit(data = emails, treatment = emailed)
 predict(fitted, new_data = head(emails))
 
 # Or estimate the propensity with a classification workflow
 propensity_wf <- workflows::workflow(emailed ~ recency, parsnip::logistic_reg())
-estimated <- x_learner(wf, propensity = propensity_wf) |>
+estimated <- x_learner(
+  wf,
+  effect_model = parsnip::linear_reg(),
+  propensity = propensity_wf
+) |>
   fit(data = emails, treatment = emailed)
 predict(estimated, new_data = head(emails))
 }
