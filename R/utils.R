@@ -44,6 +44,16 @@ outcome_info <- function(wf_pre, event_level, call = caller_env()) {
   list(mode = mode, event = event, event_column = event_column)
 }
 
+# Each unit's observed outcome as a number, as a workflow saw it after
+# preprocessing (`wf` is fitted, or has had its preprocessing run): the value
+# itself for a numeric outcome, or 1/0 for the event level of a binary
+# outcome. Reading it from the processed data keeps it on the same scale as
+# the predictions (e.g., after a recipe step on the outcome).
+observed_outcome <- function(wf, outcome) {
+  y <- hardhat::extract_mold(wf)$outcomes[[1]]
+  if (outcome$mode == "regression") y else as.numeric(y == outcome$event)
+}
+
 # Predicted outcome for every row from one fitted workflow: the mean for a
 # numeric outcome, or the probability of the event level for a binary outcome
 predict_outcome <- function(wf_fit, data, mode, event_column) {
