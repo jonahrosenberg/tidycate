@@ -81,6 +81,22 @@ prepare_propensity <- function(propensity, data, treatment, call = caller_env())
   data
 }
 
+# Warn when any propensity is below 0.01 or above 0.99. Such units are
+# almost certain to be in one group (weak overlap), and learners that divide
+# by the propensity give them extreme pseudo-outcomes. A warning, not an
+# error: these units are part of the data, but the user should know.
+warn_extreme_propensity <- function(propensity) {
+  n_extreme <- sum(propensity < 0.01 | propensity > 0.99)
+  if (n_extreme > 0) {
+    cli::cli_warn(c(
+      "{n_extreme} of {length(propensity)} propensities {cli::qty(n_extreme)}{?is/are} below 0.01 or above 0.99.",
+      "i" = "These units are almost certain to be in one group, so the data say little about the other group, and their pseudo-outcomes, which divide by a number close to 0, can be extreme.",
+      "i" = "Check that the treated and control groups overlap on the features."
+    ))
+  }
+  invisible(propensity)
+}
+
 # Each row's propensity: the known number, or the fitted workflow's predicted
 # probability of the treated value
 predict_propensity <- function(propensity, new_data, treated_value) {
