@@ -46,10 +46,14 @@ Before any model is fit, \code{fit()} checks that the treatment doesn't reach th
 outcome model, as for \code{\link[=fit.t_learner]{fit.t_learner()}}, and that a propensity workflow's
 outcome is the treatment column.
 
-The effect models are fit on each group's predictors exactly as that
-group's outcome model saw them after its formula or recipe, and new data is
-run through the same fitted preprocessing before they predict. The outcome
-column is never changed, so recipe steps on the outcome are safe. Because
+The effect models use the outcome model's formula or recipe, estimated on
+each group's data with the effect model in place of the outcome model. A
+formula therefore encodes the predictors the way the effect model expects:
+dummy variables for a linear model or xgboost, factors left as they are for
+a random forest. So, for example, a random forest outcome model can be
+paired with an xgboost effect model. New data is run through the same
+fitted preprocessing before the effect models predict. The outcome column
+is never changed, so recipe steps on the outcome are safe. Because
 each unit's estimated effect is matched to its own row, preprocessing that
 removes rows (such as \code{\link[recipes:step_naomit]{recipes::step_naomit()}}) isn't supported: remove
 those rows from \code{data} first.
@@ -73,13 +77,17 @@ emails <- data.frame(recency, emailed, spend)
 wf <- workflows::workflow(spend ~ recency, parsnip::linear_reg())
 
 # The email was a 50/50 coin flip, so the propensity is known
-fitted <- x_learner(wf, propensity = 0.5) |>
+fitted <- x_learner(wf, effect_model = parsnip::linear_reg(), propensity = 0.5) |>
   fit(data = emails, treatment = emailed)
 predict(fitted, new_data = head(emails))
 
 # Or estimate the propensity with a classification workflow
 propensity_wf <- workflows::workflow(emailed ~ recency, parsnip::logistic_reg())
-estimated <- x_learner(wf, propensity = propensity_wf) |>
+estimated <- x_learner(
+  wf,
+  effect_model = parsnip::linear_reg(),
+  propensity = propensity_wf
+) |>
   fit(data = emails, treatment = emailed)
 predict(estimated, new_data = head(emails))
 }

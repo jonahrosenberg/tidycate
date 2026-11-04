@@ -13,11 +13,12 @@ outcome) or a classification with two classes (binary outcome).}
 
 \item{effect_model}{A parsnip model specification for the effect models,
 such as \code{\link[parsnip:linear_reg]{parsnip::linear_reg()}}, or \code{NULL} (default) to reuse
-\code{outcome_model}'s model. The effect models use \code{outcome_model}'s
-preprocessing (its formula or recipe), so give only the model, not a
-workflow. Estimated effects are numbers, so this must be a regression
-model; a specification with no mode set is set to regression, with a
-warning. Required when the outcome is binary.}
+\code{outcome_model}'s model, with a warning. The effect models use
+\code{outcome_model}'s formula or recipe, so give only the model, not a
+workflow; the predictors are encoded the way the effect model expects
+(see \code{\link[=fit.x_learner]{fit.x_learner()}}). Estimated effects are numbers, so this must be a
+regression model; a specification with no mode set is set to regression,
+with a warning. Required when the outcome is binary.}
 
 \item{propensity}{Each unit's chance of being treated: a single number
 strictly between 0 and 1 when it is known (e.g., \code{0.5} in a 50/50
@@ -67,13 +68,17 @@ emails <- data.frame(recency, emailed, spend)
 wf <- workflows::workflow(spend ~ recency, parsnip::linear_reg())
 
 # The email was a 50/50 coin flip, so the propensity is known
-fitted <- x_learner(wf, propensity = 0.5) |>
+fitted <- x_learner(wf, effect_model = parsnip::linear_reg(), propensity = 0.5) |>
   fit(data = emails, treatment = emailed)
 predict(fitted, new_data = head(emails))
 
 # Or estimate the propensity with a classification workflow
 propensity_wf <- workflows::workflow(emailed ~ recency, parsnip::logistic_reg())
-estimated <- x_learner(wf, propensity = propensity_wf) |>
+estimated <- x_learner(
+  wf,
+  effect_model = parsnip::linear_reg(),
+  propensity = propensity_wf
+) |>
   fit(data = emails, treatment = emailed)
 predict(estimated, new_data = head(emails))
 }
