@@ -97,6 +97,24 @@ warn_extreme_propensity <- function(propensity) {
   invisible(propensity)
 }
 
+# Stop if any propensity is exactly 0 or 1 (decided 2026-11-15, shared by the
+# R- and DR-learners). Such a unit has no chance of being in one group, and
+# the learners' pseudo-outcomes divide by the propensity, by 1 minus it, or
+# by the treatment minus it, so they can't be computed. Values merely near 0
+# or 1 get warn_extreme_propensity()'s warning instead; nothing is clipped.
+check_propensity_bounds <- function(propensity, call = caller_env()) {
+  if (any(propensity == 0 | propensity == 1)) {
+    cli::cli_abort(
+      c(
+        "Some estimated propensities are exactly 0 or 1, so their pseudo-outcomes can't be computed.",
+        "i" = "Every unit needs some chance of being in either group (overlap)."
+      ),
+      call = call
+    )
+  }
+  invisible(propensity)
+}
+
 # Each row's propensity: the known number, or the fitted workflow's predicted
 # probability of the treated value
 predict_propensity <- function(propensity, new_data, treated_value) {

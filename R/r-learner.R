@@ -48,7 +48,8 @@
 #' treatment effects. *Biometrika*, 108(2), 299-319.
 #' \doi{10.1093/biomet/asaa076}
 #'
-#' @seealso [fit.r_learner()], [predict.r_learner_fit()], [x_learner()]
+#' @seealso [fit.r_learner()], [predict.r_learner_fit()], [x_learner()],
+#'   [dr_learner()]
 #'
 #' @examples
 #' # A small randomized email campaign: the email raises spending more for
@@ -135,7 +136,7 @@ r_learner <- function(outcome_model, effect_model = NULL, propensity) {
 #' effect model is fit without weights and any engine can be used; otherwise
 #' its engine must accept case weights. `fit()` warns when any propensity is
 #' below 0.01 or above 0.99, since those units' pseudo-outcomes can be
-#' extreme, and stops if a treatment residual is exactly 0.
+#' extreme, and stops if any is exactly 0 or 1. Propensities are never clipped.
 #'
 #' The effect model uses the outcome model's formula or recipe, estimated on
 #' all of `data` with the effect model in place of the outcome model. A
@@ -233,6 +234,7 @@ fit.r_learner <- function(object, data, treatment, treated_level = NULL,
     )
   }
   warn_extreme_propensity(propensity)
+  check_propensity_bounds(propensity)
 
   # Step 2: residuals and pseudo-outcomes. The outcome residual is about
   # effect * treatment residual + noise, so their ratio is the unit's effect
@@ -240,12 +242,6 @@ fit.r_learner <- function(object, data, treatment, treated_level = NULL,
   treated <- as.numeric(data[[treatment_name]] == values$treated)
   outcome_resid <- observed - predicted
   treatment_resid <- treated - propensity
-  if (any(treatment_resid == 0)) {
-    cli::cli_abort(c(
-      "Some estimated propensities are exactly 0 or 1, so their pseudo-outcomes can't be computed.",
-      "i" = "Every unit needs some chance of being in either group (overlap)."
-    ))
-  }
   pseudo_outcome <- outcome_resid / treatment_resid
 
   # Step 3: the effect model, weighted by the squared treatment residuals,

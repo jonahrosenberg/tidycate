@@ -94,5 +94,6 @@ treatment effects. \emph{Biometrika}, 108(2), 299-319.
 \doi{10.1093/biomet/asaa076}
 }
 \seealso{
-\code{\link[=fit.r_learner]{fit.r_learner()}}, \code{\link[=predict.r_learner_fit]{predict.r_learner_fit()}}, \code{\link[=x_learner]{x_learner()}}
+\code{\link[=fit.r_learner]{fit.r_learner()}}, \code{\link[=predict.r_learner_fit]{predict.r_learner_fit()}}, \code{\link[=x_learner]{x_learner()}},
+\code{\link[=dr_learner]{dr_learner()}}
 }

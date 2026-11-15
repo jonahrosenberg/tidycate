@@ -67,7 +67,7 @@ weights average 1. With a propensity of 0.5 every weight is equal, so the
 effect model is fit without weights and any engine can be used; otherwise
 its engine must accept case weights. \code{fit()} warns when any propensity is
 below 0.01 or above 0.99, since those units' pseudo-outcomes can be
-extreme, and stops if a treatment residual is exactly 0.
+extreme, and stops if any is exactly 0 or 1. Propensities are never clipped.
 
 The effect model uses the outcome model's formula or recipe, estimated on
 all of \code{data} with the effect model in place of the outcome model. A

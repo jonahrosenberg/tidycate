@@ -41,7 +41,7 @@
 #'   [fit()][fit.x_learner()].
 #'
 #' @seealso [fit.x_learner()], [predict.x_learner_fit()], [t_learner()],
-#'   [r_learner()]
+#'   [r_learner()], [dr_learner()]
 #'
 #' @examples
 #' # A small randomized email campaign: the email raises spending more for

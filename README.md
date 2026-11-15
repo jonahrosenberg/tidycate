@@ -17,9 +17,9 @@ binary treatment varies across individuals: the conditional average
 treatment effect (CATE). If you can fit a model with a workflow, such as
 a boosted tree or a random forest, you can use it as a base learner.
 
-> **Status:** tidycate is in early development. The S- and T-learners
-> are available; the X-learner is next, and the interface may still
-> change.
+> **Status:** tidycate is in early development. The S-, T-, X-, R-, and
+> DR-learners are available; uplift metrics and overlap diagnostics are
+> next, and the interface may still change.
 
 ## Why meta-learners?
 
@@ -56,10 +56,12 @@ Available now:
 - The R-learner ([Nie and Wager,
   2021](https://doi.org/10.1093/biomet/asaa076)), `r_learner()`, which
   cross-fits its outcome and propensity models automatically
+- The DR-learner ([Kennedy, 2023](https://doi.org/10.1214/23-EJS2157)),
+  `dr_learner()`, which cross-fits its outcome models (one per treatment
+  group) and propensity model automatically
 
 Planned:
 
-- The DR-learner, also with automatic cross-fitting
 - Uplift metrics, such as Qini curves, and diagnostics for propensity
   score overlap
 
