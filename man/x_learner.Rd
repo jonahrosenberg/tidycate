@@ -84,5 +84,5 @@ predict(estimated, new_data = head(emails))
 }
 \seealso{
 \code{\link[=fit.x_learner]{fit.x_learner()}}, \code{\link[=predict.x_learner_fit]{predict.x_learner_fit()}}, \code{\link[=t_learner]{t_learner()}},
-\code{\link[=r_learner]{r_learner()}}
+\code{\link[=r_learner]{r_learner()}}, \code{\link[=dr_learner]{dr_learner()}}
 }

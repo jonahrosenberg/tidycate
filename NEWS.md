@@ -1,5 +1,15 @@
 # tidycate (development version)
 
+* Added the DR-learner. `dr_learner()` takes a tidymodels workflow for the
+  outcome model (without the treatment), an optional model specification for
+  the effect model, and a propensity: a known number, or a classification
+  workflow that estimates it. `fit()` cross-fits the outcome model in each
+  treatment group and the propensity model (`folds`: a number of folds or an
+  rsample object), computes each unit's doubly robust pseudo-outcome, and fits
+  the effect model to them. It warns when any propensity is below 0.01 or above
+  0.99. `predict()` returns the estimated effect (`.pred_cate`). Numeric and
+  binary outcomes are supported.
+
 * Added the R-learner. `r_learner()` takes a tidymodels workflow for the
   outcome model (without the treatment), an optional model specification for
   the effect model, and a propensity: a known number, or a classification

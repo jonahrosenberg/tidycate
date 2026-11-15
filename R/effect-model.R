@@ -1,6 +1,7 @@
-# Helpers for the effect models of the X- and R-learners. `n_models` is how
-# many effect models the learner fits (2 for the X-learner, one per treatment
-# group; 1 for the R-learner), so messages use the right wording.
+# Helpers for the effect models of the X-, R-, and DR-learners. `n_models` is
+# how many effect models the learner fits (2 for the X-learner, one per
+# treatment group; 1 for the R- and DR-learners), so messages use the right
+# wording.
 
 # Check `effect_model` (design decisions D4 and D5) and return it, with its
 # mode set to regression if it had none. Returns NULL if it is NULL and the

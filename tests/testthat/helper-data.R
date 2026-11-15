@@ -42,6 +42,12 @@ propensity_wf <- function() {
   workflows::workflow(emailed ~ recency + history + newbie, parsnip::logistic_reg())
 }
 
+# Five fixed cross-fitting folds, for learners that cross-fit
+toy_folds <- function(data) {
+  set.seed(1)
+  rsample::vfold_cv(data, v = 5)
+}
+
 # A linear model that errors if it is ever fit. Its engine argument is only
 # evaluated when the model is fit, so an error from fit()'s own checks means
 # the check came before any model fit.

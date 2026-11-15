@@ -221,3 +221,16 @@
       i These units are almost certain to be in one group, so the data say little about the other group, and their pseudo-outcomes, which divide by a number close to 0, can be extreme.
       i Check that the treated and control groups overlap on the features.
 
+# fit() errors if any propensity is exactly 0 or 1
+
+    Code
+      fit(linear_r(certain), data = toy, treatment = emailed, folds = folds)
+    Condition
+      Warning:
+      400 of 400 propensities are below 0.01 or above 0.99.
+      i These units are almost certain to be in one group, so the data say little about the other group, and their pseudo-outcomes, which divide by a number close to 0, can be extreme.
+      i Check that the treated and control groups overlap on the features.
+      Error in `fit()`:
+      ! Some estimated propensities are exactly 0 or 1, so their pseudo-outcomes can't be computed.
+      i Every unit needs some chance of being in either group (overlap).
+

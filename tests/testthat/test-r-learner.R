@@ -32,12 +32,6 @@ linear_r <- function(propensity = 0.5) {
   r_learner(per_arm_wf(), effect_model = parsnip::linear_reg(), propensity = propensity)
 }
 
-# Five fixed cross-fitting folds
-toy_folds <- function(data) {
-  set.seed(1)
-  rsample::vfold_cv(data, v = 5)
-}
-
 # Constructor -------------------------------------------------------------
 
 test_that("r_learner() returns an unfitted learner", {
@@ -293,6 +287,15 @@ test_that("fit() warns when propensities are below 0.01 or above 0.99", {
   folds <- toy_folds(toy)
   expect_snapshot(fitted <- fit(linear_r(propensity = 0.995), data = toy, treatment = emailed, folds = folds))
   expect_no_warning(fit(linear_r(propensity = 0.99), data = toy, treatment = emailed, folds = folds))
+})
+
+test_that("fit() errors if any propensity is exactly 0 or 1", {
+  # A tree that predicts the treatment from a copy of it gives every unit a
+  # propensity of exactly 0 or 1
+  toy <- sim_toy_data() |> dplyr::mutate(copy = emailed)
+  folds <- toy_folds(toy)
+  certain <- workflows::workflow(emailed ~ copy, parsnip::decision_tree(mode = "classification"))
+  expect_snapshot(error = TRUE, fit(linear_r(certain), data = toy, treatment = emailed, folds = folds))
 })
 
 # Binary outcomes ---------------------------------------------------------
