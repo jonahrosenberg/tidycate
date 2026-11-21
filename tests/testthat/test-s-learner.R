@@ -180,6 +180,35 @@ test_that("fit() warns if the model ignores the treatment", {
   expect_snapshot(fitted <- fit(s_learner(no_split), data = toy, treatment = emailed))
 })
 
+test_that("the check looks past the first 1,000 rows before warning", {
+  # The email only matters for the 200 "rare" customers in rows 1,001 to
+  # 1,200: the tree splits on rare first, then on emailed among the rare
+  # customers only, so flipping the treatment changes no prediction in the
+  # first 1,000 rows
+  late <- tibble::tibble(
+    rare    = rep(c(0, 1), c(1000, 200)),
+    emailed = rep(c(0, 1), 600),
+    spend   = 10 * emailed * rare
+  )
+  tree <- workflows::workflow(
+    spend ~ rare + emailed,
+    parsnip::decision_tree(mode = "regression")
+  )
+  expect_no_warning(fitted <- fit(s_learner(tree), data = late, treatment = emailed))
+  cate <- predict(fitted, new_data = late)$.pred_cate
+  expect_equal(cate, 10 * late$rare)
+
+  # A model that ignores the treatment still warns on data this size
+  no_split <- workflows::workflow(
+    spend ~ rare + emailed,
+    parsnip::decision_tree(mode = "regression", cost_complexity = 1)
+  )
+  expect_warning(
+    fit(s_learner(no_split), data = late, treatment = emailed),
+    class = "rlang_warning"
+  )
+})
+
 # Binary outcomes ---------------------------------------------------------
 
 test_that("binary outcomes give effects on the probability scale", {

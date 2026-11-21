@@ -52,7 +52,9 @@ possibly slow model fit.
 After fitting, a warning is given if flipping the treatment does not change
 any prediction on the training data. This means the model is ignoring the
 treatment (for example, a tree that never splits on it), so every estimated
-effect would be zero.
+effect would be zero. To keep this cheap on large data, the first 1,000 rows
+are checked first, and the rest only if none of their predictions change, so
+every row is still checked before a warning is given.
 }
 \examples{
 # A small randomized email campaign: the email raises spending more for
