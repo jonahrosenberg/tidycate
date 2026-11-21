@@ -79,7 +79,9 @@ s_learner <- function(outcome_model) {
 #' After fitting, a warning is given if flipping the treatment does not change
 #' any prediction on the training data. This means the model is ignoring the
 #' treatment (for example, a tree that never splits on it), so every estimated
-#' effect would be zero.
+#' effect would be zero. To keep this cheap on large data, the first 1,000 rows
+#' are checked first, and the rest only if none of their predictions change, so
+#' every row is still checked before a warning is given.
 #'
 #' @return A fitted `s_learner_fit` object, to be passed to
 #'   [predict()][predict.s_learner_fit()].
@@ -136,8 +138,7 @@ fit.s_learner <- function(object, data, treatment, treated_level = NULL,
 
   # Warn if flipping the treatment never changes a prediction: the model is
   # ignoring the treatment, so every estimated effect would be zero
-  both <- predict_both_arms(fitted, data)
-  if (all(dplyr::near(both$.pred_treated, both$.pred_control))) {
+  if (!treatment_changes_predictions(fitted, data)) {
     cli::cli_warn(c(
       "The outcome model's predictions don't change with {.field {treatment_name}}.",
       "i" = "Every estimated effect will be zero: the model isn't using the treatment (for example, a tree that never splits on it)."
@@ -176,6 +177,22 @@ predict.s_learner_fit <- function(object, new_data,
   } else {
     both
   }
+}
+
+# Does flipping the treatment change any prediction on `data`? Checks the
+# first `first` rows, then the rest only if none of those changed, so the
+# answer is the same as checking every row at once: usually a model that uses
+# the treatment shows it in the first rows, and only a model that seems to
+# ignore it costs a prediction on all of `data`.
+treatment_changes_predictions <- function(fitted, data, first = 1000) {
+  changes <- function(rows) {
+    both <- predict_both_arms(fitted, rows)
+    !all(dplyr::near(both$.pred_treated, both$.pred_control))
+  }
+  if (changes(dplyr::slice_head(data, n = first))) {
+    return(TRUE)
+  }
+  nrow(data) > first && changes(dplyr::slice_tail(data, n = nrow(data) - first))
 }
 
 # Predict every row twice with the one outcome model, once as treated and
