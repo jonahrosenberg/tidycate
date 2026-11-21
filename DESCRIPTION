@@ -11,7 +11,9 @@ Description: Builds causal meta-learners from any 'tidymodels' workflow, so a
     al. (2019) <doi:10.1073/pnas.1804597116>, the R-learner of Nie and
     Wager (2021) <doi:10.1093/biomet/asaa076>, and the DR-learner of
     Kennedy (2023) <doi:10.1214/23-EJS2157>, with automatic cross-fitting,
-    for numeric and binary outcomes.
+    for numeric and binary outcomes. Uplift metrics in the style of
+    'yardstick', such as the Qini coefficient, check how well the estimated
+    effects rank units on held-out data from a randomized experiment.
 License: MIT + file LICENSE
 Config/roxygen2/version: 8.0.0
 Encoding: UTF-8
@@ -26,7 +28,7 @@ Suggests:
 Config/testthat/edition: 3
 Imports: 
     cli,
-    dplyr,
+    dplyr (>= 1.1.0),
     generics,
     hardhat,
     parsnip,
@@ -35,6 +37,7 @@ Imports:
     rsample,
     stats,
     tibble,
-    workflows
+    workflows,
+    yardstick (>= 1.4.0)
 Depends: 
     R (>= 4.1.0)
