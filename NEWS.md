@@ -1,5 +1,14 @@
 # tidycate (development version)
 
+* Added uplift metrics, which score estimated effects on held-out data from a
+  randomized experiment using only the observed outcomes. `qini_coef()` and
+  `uplift_at_k()` are yardstick metrics (with `_vec()` versions) that take a
+  `treatment` column and work in `yardstick::metric_set()` and on grouped data.
+  `qini_curve()` returns the Qini curve as a tibble, and `cate_cal_table()`
+  compares estimated with observed effects in bins of the estimates.
+  `augment()` adds a fitted learner's estimated effects (`.pred_cate`) to new
+  data.
+
 * Added the DR-learner. `dr_learner()` takes a tidymodels workflow for the
   outcome model (without the treatment), an optional model specification for
   the effect model, and a propensity: a known number, or a classification

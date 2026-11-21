@@ -22,7 +22,7 @@ knitr::opts_chunk$set(
 
 tidycate builds causal meta-learners from [tidymodels](https://www.tidymodels.org) workflows. Instead of predicting an outcome, a meta-learner estimates how the effect of a binary treatment varies across individuals: the conditional average treatment effect (CATE). If you can fit a model with a workflow, such as a boosted tree or a random forest, you can use it as a base learner.
 
-> **Status:** tidycate is in early development. The S-, T-, X-, R-, and DR-learners are available; uplift metrics and overlap diagnostics are next, and the interface may still change.
+> **Status:** tidycate is in early development. The S-, T-, X-, R-, and DR-learners and uplift metrics are available; overlap diagnostics are next, and the interface may still change.
 
 ## Why meta-learners?
 
@@ -41,10 +41,12 @@ Available now:
 - The S-, T-, and X-learners ([Künzel et al., 2019](https://doi.org/10.1073/pnas.1804597116)), `s_learner()`, `t_learner()`, and `x_learner()`, for numeric and binary outcomes, with `fit()` and `predict()` methods that return a tibble with one effect estimate per row
 - The R-learner ([Nie and Wager, 2021](https://doi.org/10.1093/biomet/asaa076)), `r_learner()`, which cross-fits its outcome and propensity models automatically
 - The DR-learner ([Kennedy, 2023](https://doi.org/10.1214/23-EJS2157)), `dr_learner()`, which cross-fits its outcome models (one per treatment group) and propensity model automatically
+- Uplift metrics for checking estimated effects on held-out data from a randomized experiment: `qini_coef()` and `uplift_at_k()`, which work like yardstick metrics, plus `qini_curve()` and the calibration table `cate_cal_table()`; `augment()` adds the estimated effects to the data
 
 Planned:
 
-- Uplift metrics, such as Qini curves, and diagnostics for propensity score overlap
+- Diagnostics for propensity score overlap
+- Standard errors for the uplift metrics
 
 ## Installation
 

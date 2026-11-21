@@ -48,6 +48,16 @@ toy_folds <- function(data) {
   rsample::vfold_cv(data, v = 5)
 }
 
+# Eight customers with estimated effects 8 down to 1, alternating emailed and
+# not emailed. The metric tests work out their scores by hand.
+hand_scored <- function() {
+  tibble::tibble(
+    .pred_cate = c(8, 7, 6, 5, 4, 3, 2, 1),
+    emailed    = c(1, 0, 1, 0, 1, 0, 1, 0),
+    spend      = c(10, 2, 6, 4, 3, 5, 1, 3)
+  )
+}
+
 # A linear model that errors if it is ever fit. Its engine argument is only
 # evaluated when the model is fit, so an error from fit()'s own checks means
 # the check came before any model fit.

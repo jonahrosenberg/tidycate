@@ -18,7 +18,7 @@ treatment effect (CATE). If you can fit a model with a workflow, such as
 a boosted tree or a random forest, you can use it as a base learner.
 
 > **Status:** tidycate is in early development. The S-, T-, X-, R-, and
-> DR-learners are available; uplift metrics and overlap diagnostics are
+> DR-learners and uplift metrics are available; overlap diagnostics are
 > next, and the interface may still change.
 
 ## Why meta-learners?
@@ -59,11 +59,15 @@ Available now:
 - The DR-learner ([Kennedy, 2023](https://doi.org/10.1214/23-EJS2157)),
   `dr_learner()`, which cross-fits its outcome models (one per treatment
   group) and propensity model automatically
+- Uplift metrics for checking estimated effects on held-out data from a
+  randomized experiment: `qini_coef()` and `uplift_at_k()`, which work
+  like yardstick metrics, plus `qini_curve()` and the calibration table
+  `cate_cal_table()`; `augment()` adds the estimated effects to the data
 
 Planned:
 
-- Uplift metrics, such as Qini curves, and diagnostics for propensity
-  score overlap
+- Diagnostics for propensity score overlap
+- Standard errors for the uplift metrics
 
 ## Installation
 
