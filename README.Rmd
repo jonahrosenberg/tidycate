@@ -22,7 +22,7 @@ knitr::opts_chunk$set(
 
 tidycate builds causal meta-learners from [tidymodels](https://www.tidymodels.org) workflows. Instead of predicting an outcome, a meta-learner estimates how the effect of a binary treatment varies across individuals: the conditional average treatment effect (CATE). If you can fit a model with a workflow, such as a boosted tree or a random forest, you can use it as a base learner.
 
-> **Status:** tidycate is in early development. The S-, T-, X-, R-, and DR-learners and uplift metrics are available; overlap diagnostics are next, and the interface may still change.
+> **Status:** tidycate is in early development. The S-, T-, X-, R-, and DR-learners and uplift metrics are available, and the interface may still change.
 
 ## Why meta-learners?
 
@@ -42,9 +42,11 @@ Available now:
 - The R-learner ([Nie and Wager, 2021](https://doi.org/10.1093/biomet/asaa076)), `r_learner()`, which cross-fits its outcome and propensity models automatically
 - The DR-learner ([Kennedy, 2023](https://doi.org/10.1214/23-EJS2157)), `dr_learner()`, which cross-fits its outcome models (one per treatment group) and propensity model automatically
 - Uplift metrics for checking estimated effects on held-out data from a randomized experiment: `qini_coef()` and `uplift_at_k()`, which work like yardstick metrics, plus `qini_curve()` and the calibration table `cate_cal_table()`; `augment()` adds the estimated effects to the data
+- A short printed summary of each learner and fitted learner: its models and their formulas or recipes, and once fitted, the outcome, the treatment, and the training rows
 
 Planned:
 
+- Plots, such as the Qini curve
 - Diagnostics for propensity score overlap
 - Standard errors for the uplift metrics
 
@@ -56,6 +58,61 @@ You can install the development version of tidycate from [GitHub](https://github
 # install.packages("pak")
 pak::pak("jonahrosenberg/tidycate")
 ```
+
+## Example
+
+A randomized email campaign, simulated so that the email raises spending more for customers who bought recently:
+
+```{r data, message = FALSE}
+library(tidycate)
+library(tidymodels)
+
+set.seed(1)
+n <- 10000
+emails <- tibble(
+  recency = sample(1:12, n, replace = TRUE), # months since last purchase
+  history = runif(n, 0, 500),                # past-year spending
+  emailed = rbinom(n, 1, 0.5),               # the treatment: a coin flip
+  spend   = 20 + 0.1 * history - recency +
+    emailed * (10 - 0.75 * recency) + rnorm(n, sd = 5)
+)
+
+set.seed(2)
+split <- initial_split(emails, strata = emailed)
+train <- training(split)
+test  <- testing(split)
+```
+
+Define the base models first. The outcome model can be any workflow, here a random forest, and it leaves out the treatment, since the X-learner fits it separately for the emailed and not-emailed customers. The effect model is a model specification that reuses the outcome model's formula.
+
+```{r models}
+outcome_model <- workflow(spend ~ recency + history, rand_forest(mode = "regression"))
+effect_model  <- linear_reg()
+```
+
+Then build the X-learner and fit it, naming the treatment column. The email was a 50/50 coin flip, so the propensity (each customer's chance of being emailed) is known:
+
+```{r fit}
+set.seed(3)
+x_fit <- x_learner(outcome_model, effect_model = effect_model, propensity = 0.5) |>
+  fit(data = train, treatment = emailed)
+x_fit
+```
+
+`predict()` returns one estimated effect per customer:
+
+```{r predict}
+predict(x_fit, new_data = test)
+```
+
+The uplift metrics check how well the estimates rank held-out customers, using only their observed spending. The Qini coefficient is the area between the Qini curve and the line a random ranking would give:
+
+```{r metrics}
+augment(x_fit, new_data = test) |>
+  qini_coef(truth = spend, estimate = .pred_cate, treatment = emailed)
+```
+
+The Qini coefficient is noisy on small test sets, so use as much held-out data as you can.
 
 ## Related packages
 
