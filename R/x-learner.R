@@ -215,7 +215,14 @@ fit.x_learner <- function(object, data, treatment, treated_level = NULL,
       treated_value = values$treated,
       control_value = values$control,
       mode = outcome$mode,
-      event_column = outcome$event_column
+      event_column = outcome$event_column,
+      # For print(). No range of estimated propensities: the X-learner never
+      # predicts them for the training rows, and print() shouldn't cost a
+      # prediction pass.
+      outcome_name = outcome$name,
+      event = outcome$event,
+      n = group_counts(in_treated),
+      models = describe_models(object)
     ),
     class = c("x_learner_fit", "cate_fit")
   )

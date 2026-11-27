@@ -1,5 +1,12 @@
 # tidycate (development version)
 
+* Learners now print a short summary instead of every stored model. Before
+  fitting, it lists the learner's models with their formula, recipe steps, or
+  variables, and the propensity. After fitting, it also shows the outcome, the
+  treatment's coding, and the number of treated and control rows. For the R-
+  and DR-learners, it shows the cross-fitting folds and the range of any
+  estimated propensities.
+
 * Added uplift metrics, which score estimated effects on held-out data from a
   randomized experiment using only the observed outcomes. `qini_coef()` and
   `uplift_at_k()` are yardstick metrics (with `_vec()` versions) that take a
