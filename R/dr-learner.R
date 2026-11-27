@@ -261,7 +261,16 @@ fit.dr_learner <- function(object, data, treatment, treated_level = NULL,
       treated_value = values$treated,
       control_value = values$control,
       mode = outcome$mode,
-      event_column = outcome$event_column
+      event_column = outcome$event_column,
+      # For print(), from values already computed above
+      outcome_name = outcome$name,
+      event = outcome$event,
+      n = group_counts(treated),
+      models = describe_models(object),
+      folds = describe_folds(folds),
+      propensity_estimates = if (inherits(object$propensity, "workflow")) {
+        summarize_propensity(propensity)
+      }
     ),
     class = c("dr_learner_fit", "cate_fit")
   )
