@@ -1,6 +1,6 @@
 Package: tidycate
 Title: Causal Meta-Learners for 'tidymodels'
-Version: 0.1.0
+Version: 0.1.0.9000
 Authors@R: 
     person("Jonah", "Rosenberg", , "jonahrosenberg2004@gmail.com", role = c("aut", "cre"))
 Description: Builds causal meta-learners from any 'tidymodels' workflow, so a
