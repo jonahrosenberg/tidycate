@@ -1,5 +1,10 @@
 # tidycate (development version)
 
+* New vignette, `vignette("tidycate")`: an introduction to the ideas behind
+  the five learners and the uplift metrics, then an S-learner and an R-learner
+  fit to two simulated email campaigns with different base models and
+  scored with every metric.
+
 # tidycate 0.1.0
 
 * Added the S-learner. `s_learner()` creates a learner from any tidymodels

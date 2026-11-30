@@ -21,9 +21,15 @@ Roxygen: list(markdown = TRUE)
 URL: https://github.com/jonahrosenberg/tidycate
 BugReports: https://github.com/jonahrosenberg/tidycate/issues
 Suggests:
+    earth,
+    glmnet,
+    knitr,
+    ranger,
     recipes,
+    rmarkdown,
     rpart,
     testthat (>= 3.0.0),
+    tidyr,
     xgboost
 Config/testthat/edition: 3
 Imports: 
@@ -41,3 +47,4 @@ Imports:
     yardstick (>= 1.4.0)
 Depends: 
     R (>= 4.1.0)
+VignetteBuilder: knitr
