@@ -12,6 +12,7 @@ Builds causal meta-learners from any 'tidymodels' workflow, so a model you would
 Useful links:
 \itemize{
   \item \url{https://github.com/jonahrosenberg/tidycate}
+  \item \url{https://jonahrosenberg.github.io/tidycate/}
   \item Report bugs at \url{https://github.com/jonahrosenberg/tidycate/issues}
 }
 
