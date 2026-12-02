@@ -17,6 +17,13 @@ binary treatment varies across individuals: the conditional average
 treatment effect (CATE). If you can fit a model with a workflow, such as
 a boosted tree or a random forest, you can use it as a base learner.
 
+The [package website](https://jonahrosenberg.github.io/tidycate/) has
+[an
+introduction](https://jonahrosenberg.github.io/tidycate/articles/tidycate.html)
+to the methods, with worked examples, and a [reference
+page](https://jonahrosenberg.github.io/tidycate/reference/) for every
+function.
+
 > **Status:** tidycate is in early development. The S-, T-, X-, R-, and
 > DR-learners and uplift metrics are available, and the interface may
 > still change.
