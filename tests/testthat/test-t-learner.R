@@ -120,6 +120,7 @@ test_that("fit() errors on badly specified treatments", {
 # Treatment left out of the outcome model (D3) ----------------------------
 
 test_that("fit() errors before fitting if the workflow uses the treatment", {
+  skip_if_not_installed("recipes")
   toy <- sim_toy_data() |> dplyr::select(-tau)
   toy_factor <- dplyr::mutate(toy, emailed = factor(ifelse(emailed == 1, "email", "no_email")))
   # unfittable_spec() errors if a model is ever fit, so these errors must come
@@ -138,6 +139,7 @@ test_that("fit() errors before fitting if the workflow uses the treatment", {
 })
 
 test_that("formulas and recipes that leave out the treatment are accepted", {
+  skip_if_not_installed("recipes")
   toy <- sim_toy_data() |> dplyr::select(-tau)
   expected <- predict(fit(t_learner(per_arm_wf()), data = toy, treatment = emailed), new_data = toy)
 
@@ -175,6 +177,7 @@ test_that("binary outcomes give effects on the probability scale", {
 })
 
 test_that("fit() errors on outcomes with more than two classes", {
+  skip_if_not_installed("rpart")
   toy <- sim_toy_data() |>
     dplyr::mutate(spend_group = cut(spend, breaks = 3, labels = c("low", "mid", "high")))
   wf <- workflows::workflow(
