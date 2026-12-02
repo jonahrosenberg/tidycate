@@ -54,7 +54,13 @@ Planned:
 
 ## Installation
 
-You can install the development version of tidycate from [GitHub](https://github.com/) with:
+You can install tidycate from CRAN with:
+
+``` r
+install.packages("tidycate")
+```
+
+And the development version from [GitHub](https://github.com/) with:
 
 ``` r
 # install.packages("pak")
