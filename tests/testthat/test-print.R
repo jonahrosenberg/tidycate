@@ -1,4 +1,5 @@
 test_that("unfitted learners print their models", {
+  skip_if_not_installed("rpart")
   expect_snapshot({
     print(s_learner(interaction_wf()))
     print(t_learner(per_arm_wf()))
@@ -9,6 +10,7 @@ test_that("unfitted learners print their models", {
 })
 
 test_that("fitted learners print their outcome, treatment, rows, and models", {
+  skip_if_not_installed("rpart")
   toy <- sim_toy_data()
   folds <- toy_folds(toy)
   lm_spec <- parsnip::linear_reg()

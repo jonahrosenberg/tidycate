@@ -10,7 +10,12 @@ vignette: >
 ```{r, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
-  comment = "#>"
+  comment = "#>",
+  # The examples use these suggested packages; without them, the code is
+  # shown but not run
+  eval = rlang::is_installed(
+    c("earth", "glmnet", "ranger", "recipes", "tidyr", "xgboost")
+  )
 )
 # The page title formats `tidycate` as code; the index entry above, which
 # CRAN lists, can't, so the two differ on purpose

@@ -68,6 +68,7 @@ test_that("dr_learner() checks `effect_model`", {
 })
 
 test_that("an effect model with no mode is set to regression, with a warning", {
+  skip_if_not_installed("rpart")
   expect_snapshot(
     learner <- dr_learner(per_arm_wf(), effect_model = parsnip::decision_tree(), propensity = 0.5)
   )
@@ -75,6 +76,7 @@ test_that("an effect model with no mode is set to regression, with a warning", {
 })
 
 test_that("with no effect model, the outcome model's is reused, with a warning", {
+  skip_if_not_installed("rpart")
   expect_snapshot(learner <- dr_learner(per_arm_tree_wf(), propensity = 0.5))
   expect_identical(learner$effect_model, hardhat::extract_spec_parsnip(per_arm_tree_wf()))
 })
@@ -129,6 +131,7 @@ test_that("predict() does not need the treatment column", {
 })
 
 test_that("predict() matches a hand-built DR-learner", {
+  skip_if_not_installed("rpart")
   # Tree outcome models with a linear effect model, and a propensity other
   # than 0.5, so the treated and control corrections are scaled differently
   toy <- sim_toy_data()
@@ -140,6 +143,7 @@ test_that("predict() matches a hand-built DR-learner", {
 })
 
 test_that("a propensity workflow is cross-fitted on the same folds", {
+  skip_if_not_installed("rpart")
   toy <- sim_toy_data()
   folds <- toy_folds(toy)
   learner <- dr_learner(per_arm_tree_wf(), effect_model = parsnip::linear_reg(), propensity = propensity_wf())
@@ -281,6 +285,7 @@ test_that("fit() errors before fitting if the propensity workflow doesn't predic
 })
 
 test_that("a propensity recipe needs the treatment as a factor", {
+  skip_if_not_installed("recipes")
   toy <- sim_toy_data()
   numeric_recipe <- recipes::recipe(emailed ~ recency + history + newbie, data = toy)
   # Match only this package's message: recipes' own (the parent error) may
@@ -296,6 +301,7 @@ test_that("a propensity recipe needs the treatment as a factor", {
 })
 
 test_that("fit() errors if preprocessing removes rows", {
+  skip_if_not_installed("recipes")
   toy <- sim_toy_data() |> dplyr::mutate(history = replace(history, 1:5, NA))
   removes_rows <- recipes::recipe(spend ~ recency + history + newbie, data = toy) |>
     recipes::step_naomit(recipes::all_predictors())
@@ -317,6 +323,7 @@ test_that("fit() warns when propensities are below 0.01 or above 0.99", {
 })
 
 test_that("fit() errors if any propensity is exactly 0 or 1", {
+  skip_if_not_installed("rpart")
   # A tree that predicts the treatment from a copy of it gives every unit a
   # propensity of exactly 0 or 1. Without the check, every pseudo-outcome
   # would be NaN (0 / 0 in the other group's term).
@@ -354,6 +361,7 @@ test_that("binary outcomes give effects on the probability scale", {
 # Preprocessing (D4) ------------------------------------------------------
 
 test_that("the effect model gets predictors encoded for its own engine", {
+  skip_if_not_installed("rpart")
   # A tree outcome model keeps a factor predictor as a factor, but xgboost
   # needs numbers
   skip_if_not_installed("xgboost")
@@ -379,6 +387,7 @@ test_that("the effect model gets predictors encoded for its own engine", {
 })
 
 test_that("a linear outcome model's intercept column doesn't reach other effect models", {
+  skip_if_not_installed("rpart")
   toy <- sim_toy_data()
   fitted <- fit(
     dr_learner(per_arm_wf(), effect_model = parsnip::decision_tree(mode = "regression"), propensity = 0.5),
@@ -390,6 +399,7 @@ test_that("a linear outcome model's intercept column doesn't reach other effect 
 })
 
 test_that("an outcome recipe step is applied to the observed outcome too", {
+  skip_if_not_installed("recipes")
   # step_log() on the outcome gives the same effects as modeling log(spend)
   # directly. The offset keeps every value positive.
   toy <- sim_toy_data()

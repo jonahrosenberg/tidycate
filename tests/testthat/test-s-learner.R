@@ -125,6 +125,7 @@ test_that("fit() errors if the workflow doesn't use the treatment", {
 })
 
 test_that("fit() errors before fitting if preprocessing removes the treatment", {
+  skip_if_not_installed("recipes")
   toy <- sim_toy_data() |> dplyr::select(-tau)
   # unfittable_spec() errors if a model is ever fit, so these errors must come
   # from fit()'s check
@@ -138,6 +139,7 @@ test_that("fit() errors before fitting if preprocessing removes the treatment", 
 })
 
 test_that("a short treatment name is checked by its values, not its name", {
+  skip_if_not_installed("recipes")
   # `newbie` contains the letter "w", which fooled an earlier name-based check
   toy <- sim_toy_data() |> dplyr::rename(w = emailed)
   removed <- workflows::workflow(
@@ -149,6 +151,7 @@ test_that("a short treatment name is checked by its values, not its name", {
 })
 
 test_that("preprocessing that renames the treatment's columns is accepted", {
+  skip_if_not_installed("recipes")
   toy <- sim_toy_data()
   # PCA mixes the treatment into PC1 and PC2, which don't carry its name
   pca <- recipes::recipe(spend ~ recency + history + newbie + emailed, data = toy) |>
@@ -160,6 +163,7 @@ test_that("preprocessing that renames the treatment's columns is accepted", {
 })
 
 test_that("a treatment turned into dummy variables still counts as a predictor", {
+  skip_if_not_installed("recipes")
   toy <- sim_toy_data() |>
     dplyr::mutate(emailed = factor(ifelse(emailed == 1, "email", "no_email")))
   dummies <- recipes::recipe(spend ~ recency + emailed, data = toy) |>
@@ -171,6 +175,7 @@ test_that("a treatment turned into dummy variables still counts as a predictor",
 })
 
 test_that("fit() warns if the model ignores the treatment", {
+  skip_if_not_installed("rpart")
   toy <- sim_toy_data()
   # A tree that can't split predicts the same value for everyone
   no_split <- workflows::workflow(
@@ -181,6 +186,7 @@ test_that("fit() warns if the model ignores the treatment", {
 })
 
 test_that("the check looks past the first 1,000 rows before warning", {
+  skip_if_not_installed("rpart")
   # The email only matters for the 200 "rare" customers in rows 1,001 to
   # 1,200: the tree splits on rare first, then on emailed among the rare
   # customers only, so flipping the treatment changes no prediction in the
@@ -234,6 +240,7 @@ test_that("binary outcomes give effects on the probability scale", {
 })
 
 test_that("fit() errors on outcomes with more than two classes", {
+  skip_if_not_installed("rpart")
   toy <- sim_toy_data() |>
     dplyr::mutate(spend_group = cut(spend, breaks = 3, labels = c("low", "mid", "high")))
   wf <- workflows::workflow(
