@@ -40,6 +40,12 @@
 #' @return An unfitted `x_learner` object, to be passed to
 #'   [fit()][fit.x_learner()].
 #'
+#' @references
+#' Künzel, S. R., Sekhon, J. S., Bickel, P. J., & Yu, B. (2019). Metalearners
+#' for estimating heterogeneous treatment effects using machine learning.
+#' *Proceedings of the National Academy of Sciences*, 116(10), 4156-4165.
+#' \doi{10.1073/pnas.1804597116}
+#'
 #' @seealso [fit.x_learner()], [predict.x_learner_fit()], [t_learner()],
 #'   [r_learner()], [dr_learner()]
 #'

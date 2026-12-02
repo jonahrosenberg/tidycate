@@ -82,6 +82,12 @@ estimated <- x_learner(
   fit(data = emails, treatment = emailed)
 predict(estimated, new_data = head(emails))
 }
+\references{
+Künzel, S. R., Sekhon, J. S., Bickel, P. J., & Yu, B. (2019). Metalearners
+for estimating heterogeneous treatment effects using machine learning.
+\emph{Proceedings of the National Academy of Sciences}, 116(10), 4156-4165.
+\doi{10.1073/pnas.1804597116}
+}
 \seealso{
 \code{\link[=fit.x_learner]{fit.x_learner()}}, \code{\link[=predict.x_learner_fit]{predict.x_learner_fit()}}, \code{\link[=t_learner]{t_learner()}},
 \code{\link[=r_learner]{r_learner()}}, \code{\link[=dr_learner]{dr_learner()}}
