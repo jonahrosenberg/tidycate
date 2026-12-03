@@ -1,4 +1,4 @@
-# tidycate (development version)
+# tidycate 0.1.1
 
 * New vignette, `vignette("tidycate")`: an introduction to the ideas behind
   the five learners and the uplift metrics, then an S-learner and an R-learner
