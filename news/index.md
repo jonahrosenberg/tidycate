@@ -1,6 +1,6 @@
 # Changelog
 
-## tidycate (development version)
+## tidycate 0.1.1
 
 - New vignette,
   [`vignette("tidycate")`](https://jonahrosenberg.github.io/tidycate/articles/tidycate.md):
