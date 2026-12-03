@@ -50,4 +50,4 @@ Imports:
     yardstick (>= 1.4.0)
 Depends: 
     R (>= 4.1.0)
-VignetteBuilder: knitr
+VignetteBuilder: knitr, rmarkdown
