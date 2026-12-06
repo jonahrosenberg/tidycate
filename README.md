@@ -53,8 +53,6 @@ unrelated to the meta-learner that blends models in
 
 ## Features
 
-Available now:
-
 - The S-, T-, and X-learners ([Künzel et al.,
   2019](https://doi.org/10.1073/pnas.1804597116)), `s_learner()`,
   `t_learner()`, and `x_learner()`, for numeric and binary outcomes,
@@ -77,10 +75,6 @@ Available now:
 - A short printed summary of each learner and fitted learner: its models
   and their formulas or recipes, and once fitted, the outcome, the
   treatment, and the training rows
-
-Planned:
-
-- More diagnostics for propensity score overlap
 
 ## Installation
 
