@@ -135,7 +135,9 @@ dr_learner <- function(outcome_model, effect_model = NULL, propensity) {
 #' outcome and propensity models, optionally swapping the samples and averaging
 #' the two estimates.) `fit()` warns when any propensity is below 0.01 or above
 #' 0.99, since those units' pseudo-outcomes can be extreme, and stops if any is
-#' exactly 0 or 1. Propensities are never clipped.
+#' exactly 0 or 1. Propensities are never clipped. With a propensity
+#' workflow, the fit keeps each unit's cross-fitted propensity, so
+#' [plot_overlap()] can show them.
 #'
 #' The effect model uses the outcome model's formula or recipe, estimated on
 #' all of `data` with the effect model in place of the outcome model. A
@@ -270,6 +272,11 @@ fit.dr_learner <- function(object, data, treatment, treated_level = NULL,
       folds = describe_folds(folds),
       propensity_estimates = if (inherits(object$propensity, "workflow")) {
         summarize_propensity(propensity)
+      },
+      # For plot_overlap(): each training unit's cross-fitted propensity and
+      # treatment
+      propensities = if (inherits(object$propensity, "workflow")) {
+        stored_propensities(propensity, data, treatment_name)
       }
     ),
     class = c("dr_learner_fit", "cate_fit")

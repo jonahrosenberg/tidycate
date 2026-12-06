@@ -6,7 +6,8 @@
 #' calibrated, the two are close in every bin. The Qini coefficient
 #' ([qini_coef()]) only checks the order of the estimates; this table also
 #' checks their size, which matters when a decision depends on how large an
-#' effect is (e.g., whether it is worth the cost of treating).
+#' effect is (e.g., whether it is worth the cost of treating). Plot it with
+#' [autoplot()][autoplot.cate_cal_df()].
 #'
 #' @inheritParams qini_curve
 #' @param bins The number of bins, a whole number (default `10`). Bin 1 holds
@@ -29,8 +30,8 @@
 #' on units the learner wasn't fit on. With small bins the observed effects
 #' are noisy, so compare the gaps with the standard errors.
 #'
-#' @return A tibble with one row per bin (for grouped data, the grouping
-#'   columns come first):
+#' @return A tibble of class `cate_cal_df`, with one row per bin. Grouped data
+#'   stays grouped, with the grouping columns first.
 #'   * `.bin`: the bin number, from 1 (smallest estimates) up.
 #'   * `.n_treated`, `.n_control`: the number of treated and control units in
 #'     the bin.
@@ -56,13 +57,18 @@ cate_cal_table.data.frame <- function(data, truth, estimate, treatment, treated_
                               treated_level, event_level, na_rm,
                               case_weights_given = !quo_is_null(enquo(case_weights)))
   check_no_missing(data, prepared$names, na_rm)
-  dplyr::reframe(
+  table <- dplyr::reframe(
     data,
     cal_table_rows(
       group_inputs(dplyr::pick(dplyr::all_of(prepared$columns)), prepared, na_rm),
       bins
     )
   )
+  # reframe() drops the groups; put them back, so autoplot() can tell the
+  # groups (e.g., models) apart
+  table <- dplyr::group_by(table, dplyr::across(dplyr::all_of(dplyr::group_vars(data))))
+  class(table) <- c("cate_cal_df", class(table))
+  table
 }
 
 # Split units into `bins` equal-size bins by estimate (bin 1 = smallest), as

@@ -32,20 +32,23 @@ Suggests:
     rmarkdown,
     rpart,
     testthat (>= 3.0.0),
-    tidyr,
+    vdiffr,
     xgboost
 Config/testthat/edition: 3
 Imports: 
     cli,
     dplyr (>= 1.1.0),
     generics,
+    ggplot2 (>= 3.5.0),
     hardhat,
+    mgcv,
     parsnip,
     purrr,
     rlang,
     rsample,
     stats,
     tibble,
+    utils,
     workflows,
     yardstick (>= 1.4.0)
 Depends: 

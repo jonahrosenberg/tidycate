@@ -33,3 +33,11 @@ reference:
   - uplift_at_k
   - qini_curve
   - cate_cal_table
+- title: Plot the results
+  desc: ggplot2 plots of the evaluation results and the estimated effects.
+  contents:
+  - autoplot.qini_df
+  - autoplot.cate_cal_df
+  - plot_net_gain
+  - plot_effect_hist
+  - plot_overlap

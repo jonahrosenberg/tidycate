@@ -52,3 +52,56 @@ test_that("`k` is checked", {
     uplift_at_k_vec(scored$spend, scored$.pred_cate, scored$emailed, k = "top")
   })
 })
+
+test_that("uplift at k's standard error is that of a difference in two means", {
+  # The top half of 8 customers: emailed spent 10 and 6 (variance 8), not
+  # emailed 2 and 4 (variance 2), so the standard error is sqrt(8/2 + 2/2)
+  scored <- hand_scored()
+  uplift <- uplift_at_k(scored, truth = spend, estimate = .pred_cate, treatment = emailed,
+                        k = 0.5, std_error = TRUE)
+  expect_named(uplift, c(".metric", ".estimator", ".estimate", ".std_error",
+                         ".lower", ".upper"))
+  expect_equal(uplift$.estimate, 5)
+  expect_equal(uplift$.std_error, sqrt(5))
+  expect_equal(uplift$.lower, 5 - stats::qnorm(0.975) * sqrt(5))
+  expect_equal(uplift$.upper, 5 + stats::qnorm(0.975) * sqrt(5))
+
+  uplift_90 <- uplift_at_k(scored, truth = spend, estimate = .pred_cate,
+                           treatment = emailed, k = 0.5, std_error = TRUE, level = 0.9)
+  expect_equal(uplift_90$.upper, 5 + stats::qnorm(0.95) * sqrt(5))
+})
+
+test_that("uplift at k's standard error matches the calibration table's", {
+  # The top 10% of 400 units is the top bin of 10, when no estimates are tied
+  toy <- sim_toy_data()
+  toy$.pred_cate <- toy$tau + seq_len(400) / 1e6
+  uplift <- uplift_at_k(toy, truth = spend, estimate = .pred_cate, treatment = emailed,
+                        k = 0.1, std_error = TRUE)
+  table <- cate_cal_table(toy, truth = spend, estimate = .pred_cate, treatment = emailed)
+  expect_equal(uplift$.estimate, table$.observed[10])
+  expect_equal(uplift$.std_error, table$.std_error[10])
+})
+
+test_that("uplift at k's standard error is NA with fewer than two units in a group", {
+  # The top 30% (3 customers) has only one not emailed
+  scored <- hand_scored()
+  uplift <- uplift_at_k(scored, truth = spend, estimate = .pred_cate, treatment = emailed,
+                        std_error = TRUE)
+  expect_equal(uplift$.estimate, 6)
+  expect_identical(uplift$.std_error, NA_real_)
+})
+
+test_that("uplift_at_k()'s standard-error arguments are checked", {
+  scored <- hand_scored()
+  expect_snapshot(error = TRUE, {
+    uplift_at_k(scored, truth = spend, estimate = .pred_cate, treatment = emailed,
+                std_error = "yes")
+  })
+  expect_snapshot(error = TRUE, {
+    uplift_at_k(scored, truth = spend, estimate = .pred_cate, treatment = emailed,
+                std_error = TRUE, level = 1)
+  })
+  expect_snapshot(error = TRUE, {
+    uplift_at_k_vec(scored$spend, scored$.pred_cate, scored$emailed, std_error = TRUE)
+  })
+})

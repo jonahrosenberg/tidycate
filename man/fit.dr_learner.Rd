@@ -71,7 +71,9 @@ pseudo-outcomes at once, without weights, so any engine can be used.
 outcome and propensity models, optionally swapping the samples and averaging
 the two estimates.) \code{fit()} warns when any propensity is below 0.01 or above
 0.99, since those units' pseudo-outcomes can be extreme, and stops if any is
-exactly 0 or 1. Propensities are never clipped.
+exactly 0 or 1. Propensities are never clipped. With a propensity
+workflow, the fit keeps each unit's cross-fitted propensity, so
+\code{\link[=plot_overlap]{plot_overlap()}} can show them.
 
 The effect model uses the outcome model's formula or recipe, estimated on
 all of \code{data} with the effect model in place of the outcome model. A

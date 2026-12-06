@@ -52,8 +52,8 @@ three columns are dropped. If \code{FALSE}, missing values are an error.}
 }
 \value{
 A tibble of class \code{qini_df}, with one row per point, from the start
-of the curve to its end (for grouped data, the grouping columns come
-first):
+of the curve to its end. Grouped data stays grouped, with the grouping
+columns first.
 \itemize{
 \item \code{.threshold}: the lowest estimate in the top group (\code{Inf} at the start,
 where no unit is treated).
@@ -63,13 +63,15 @@ the top group.
 \item \code{.gain}: the gain per unit on the whole list from treating the top group:
 the difference between the treated and control units' mean outcomes in
 the top group, times \code{.share}.
+\item \code{.std_error}: the standard error of \code{.gain} (0 at the start; \code{NA} while
+the top group has fewer than two treated or two control units).
 }
 }
 \description{
 The Qini curve shows, for each share of units treated in order of their
 estimated effects (highest first), the estimated gain per unit on the whole
 list. The area between it and a random ranking's line is the Qini
-coefficient (\code{\link[=qini_coef]{qini_coef()}}).
+coefficient (\code{\link[=qini_coef]{qini_coef()}}). Plot it with \link[=autoplot.qini_df]{autoplot()}.
 }
 \details{
 Units with the same estimate enter the curve together, so there is one point
@@ -79,6 +81,11 @@ how the curve is defined and what it assumes.
 
 A random ranking's line is \code{.share} times the curve's last \code{.gain}, the
 overall difference in means.
+
+Each point's standard error is \code{.share} times that of the difference in
+means in its top group, \code{sqrt(var(treated) / n_treated + var(control) / n_control)}, as in \code{\link[=cate_cal_table]{cate_cal_table()}}. It holds for each point on its own:
+neighboring points share most of their units, so their errors move
+together.
 }
 \examples{
 # A randomized email campaign: the email raises spending more for customers
@@ -101,6 +108,12 @@ scored <- augment(fitted, new_data = test)
 
 qini_coef(scored, truth = spend, estimate = .pred_cate, treatment = emailed)
 uplift_at_k(scored, truth = spend, estimate = .pred_cate, treatment = emailed)
+
+# With standard errors and 95\% confidence intervals (set a seed first,
+# since the Qini coefficient's comes from the bootstrap)
+set.seed(2)
+qini_coef(scored, truth = spend, estimate = .pred_cate, treatment = emailed,
+          std_error = TRUE)
 
 # Both metrics at once
 uplift_metrics <- yardstick::metric_set(qini_coef, uplift_at_k)

@@ -14,8 +14,10 @@ knitr::opts_chunk$set(
   # The examples use these suggested packages; without them, the code is
   # shown but not run
   eval = rlang::is_installed(
-    c("earth", "glmnet", "ranger", "recipes", "tidyr", "xgboost")
-  )
+    c("earth", "glmnet", "ranger", "recipes", "xgboost")
+  ),
+  fig.width = 7,
+  fig.height = 4.5
 )
 # The page title formats `tidycate` as code; the index entry above, which
 # CRAN lists, can't, so the two differ on purpose
@@ -34,7 +36,6 @@ library(tidymodels)
 ```{r, include = FALSE}
 library(tidycate)
 library(dplyr)
-library(tidyr)
 library(tibble)
 library(parsnip)
 library(recipes)
@@ -123,7 +124,7 @@ Real data never reveals $\tau$, so estimates are checked on held-out customers f
 
 - **The calibration table** (`cate_cal_table()`) splits the customers into bins by $\hat\tau$ and compares each bin's mean estimate with its observed effect, $\bar Y_T - \bar Y_C$, whose standard error is $\sqrt{\hat\sigma_T^2 / n_T + \hat\sigma_C^2 / n_C}$ ($\hat\sigma^2$ is a group's outcome variance in the bin and $n$ its size). This checks the size of the estimates as well as their order.
 
-Each score comes from a finite test set, so it is noisy: even with thousands of test customers, the difference between two learners' scores can be smaller than the scores' own sampling error. To see how much a score varies, compute it on bootstrap samples of the test set, for example with `rsample::bootstraps()`.
+Each score comes from a finite test set, so it is noisy: even with thousands of test customers, the difference between two learners' scores can be smaller than the scores' own sampling error. With `std_error = TRUE`, `qini_coef()` and `uplift_at_k()` report a standard error and a 95% confidence interval, the estimate plus or minus 1.96 standard errors. Uplift at $k$'s standard error is that of a difference in two means, as in the calibration table. The Qini coefficient's comes from the half-sample bootstrap: $Q$ is recomputed on many random halves of the test set (200 by default), and the standard deviation of those values is its standard error. [Yadlowsky et al. (2025)](https://doi.org/10.1080/01621459.2024.2393466) show that $Q$ is approximately normal in large samples, which justifies the interval.
 
 In a simulation, the true effects are known, so the estimates can be checked against them directly. The **PEHE** (precision in estimating heterogeneous effects) is the root mean squared error of the estimates,
 
@@ -315,18 +316,21 @@ r_results <- bind_rows(
   group_by(model)
 ```
 
-`qini_coef()` and `uplift_at_k()` are yardstick metrics, so `metric_set()` combines them and passes the treatment column on:
+`qini_coef()` and `uplift_at_k()` are yardstick metrics, so `metric_set()` combines them and passes the treatment column on, along with `std_error = TRUE` for standard errors and 95% confidence intervals. The Qini coefficient's standard error uses random half-samples, so set a seed first:
 
 ```{r}
 uplift_metrics <- metric_set(qini_coef, uplift_at_k)
 
+set.seed(5)
 s_results |>
-  uplift_metrics(truth = spend, estimate = .pred_cate, treatment = emailed)
+  uplift_metrics(truth = spend, estimate = .pred_cate, treatment = emailed,
+                 std_error = TRUE)
 r_results |>
-  uplift_metrics(truth = spend, estimate = .pred_cate, treatment = emailed)
+  uplift_metrics(truth = spend, estimate = .pred_cate, treatment = emailed,
+                 std_error = TRUE)
 ```
 
-`qini_curve()` returns one point per distinct estimate:
+`qini_curve()` returns one point per distinct estimate, each with the standard error of its gain:
 
 ```{r}
 s_curve <- s_results |>
@@ -334,37 +338,47 @@ s_curve <- s_results |>
 s_curve
 ```
 
-With thousands of points, it is easier to read at every tenth of the list, next to the random line:
+With thousands of points, the curve is easier to read as a plot. `autoplot()` draws each model's curve next to the dashed line of a random ranking. Here, `points = TRUE` adds 95% error bars at every tenth of the list, and `k = 0.3` marks the top 30%, the group `uplift_at_k()` scores:
 
 ```{r}
-curve_table <- function(curve) {
-  curve |>
-    group_by(model) |>
-    reframe(
-      share  = seq(0, 1, by = 0.1),
-      gain   = approx(.share, .gain, xout = share)$y,
-      random = share * last(.gain)
-    ) |>
-    pivot_wider(names_from = model, values_from = gain)
-}
+autoplot(s_curve, points = TRUE, k = 0.3)
 
-curve_table(s_curve)
-
-r_results |>
-  qini_curve(truth = spend, estimate = .pred_cate, treatment = emailed) |>
-  curve_table()
+r_curve <- r_results |>
+  qini_curve(truth = spend, estimate = .pred_cate, treatment = emailed)
+autoplot(r_curve, points = TRUE, k = 0.3)
 ```
 
-The calibration tables compare each bin's mean estimate with its observed effect:
+The calibration tables compare each bin's mean estimate with its observed effect, and `autoplot()` draws them against the 45-degree line of perfect calibration and the dotted line of the overall effect:
 
 ```{r}
-s_results |>
+s_cal <- s_results |>
   cate_cal_table(truth = spend, estimate = .pred_cate, treatment = emailed,
                  bins = 5)
+s_cal
+autoplot(s_cal)
+
 r_results |>
   cate_cal_table(truth = spend, estimate = .pred_cate, treatment = emailed,
-                 bins = 5)
+                 bins = 5) |>
+  autoplot()
 ```
+
+### Plotting the estimates
+
+Other plots look at the estimates themselves. `plot_effect_by()` shows how they change with one feature, here the simple campaign's `recency`, which sets the true effect, and `history`, which doesn't:
+
+```{r}
+plot_effect_by(s_results, recency)
+plot_effect_by(s_results, history)
+```
+
+`plot_overlap()` shows the propensities an R- or DR-learner estimated, by treatment group. The rich campaign was randomized, so they pile up near 0.5 for both groups:
+
+```{r}
+plot_overlap(r_fit_b)
+```
+
+`plot_effect_hist()` shows how spread out the estimates are, and `plot_net_gain()` subtracts a cost per email from the Qini curve, to find the share worth emailing.
 
 ### Checking against the true effects
 
@@ -381,4 +395,4 @@ r_results |>
 
 On the simple campaign, the linear model wins clearly on PEHE. That is what the data calls for: the true effect is a straight line in `recency`, and the outcome is linear in all three features, so `spend ~ (recency + history + newbie) * emailed` is exactly the right model, while the random forest has to approximate it from the data. On the rich campaign, the boosted trees and elastic net combination comes closer to the true effects than the MARS and boosted trees one.
 
-The Qini coefficients are much closer together than the PEHEs. They score only the order of the estimates, and even 10,000 test customers leave enough noise that small differences between them shouldn't be over-read. Trying other base models is a one-argument change; telling them apart reliably takes a large test set.
+The Qini coefficients are much closer together than the PEHEs, and each pair's confidence intervals overlap almost entirely. They score only the order of the estimates, and even 10,000 test customers leave enough noise that small differences between them shouldn't be over-read. Trying other base models is a one-argument change; telling them apart reliably takes a large test set.
