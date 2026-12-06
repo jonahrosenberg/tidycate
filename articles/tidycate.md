@@ -22,49 +22,47 @@ library(tidymodels)
 ## The problem: effects we never see
 
 Throughout, the example is an online store that emails a random half of
-its customers and records how much each one spends. For customer $`i`$,
-let $`W_i`$ be 1 if they were emailed and 0 if not, $`X_i`$ their
-features (such as the months since their last purchase), and $`Y_i`$
+its customers and records how much each one spends. For customer \\i\\,
+let \\W_i\\ be 1 if they were emailed and 0 if not, \\X_i\\ their
+features (such as the months since their last purchase), and \\Y_i\\
 their spending.
 
-Each customer has two **potential outcomes**: $`Y_i(1)`$, what they
-would spend if emailed, and $`Y_i(0)`$, what they would spend if not.
-The email’s effect on them is $`Y_i(1) - Y_i(0)`$. But only one of the
-two is ever observed, $`Y_i = Y_i(W_i)`$, so no customer’s own effect
+Each customer has two **potential outcomes**: \\Y_i(1)\\, what they
+would spend if emailed, and \\Y_i(0)\\, what they would spend if not.
+The email’s effect on them is \\Y_i(1) - Y_i(0)\\. But only one of the
+two is ever observed, \\Y_i = Y_i(W_i)\\, so no customer’s own effect
 can be seen, and it can’t be used as the target of a prediction model.
 
 What can be estimated is the **conditional average treatment effect**
 (CATE), the average effect among customers with the same features:
 
-``` math
-\tau(x) = E\big[Y(1) - Y(0) \mid X = x\big].
-```
+\\\tau(x) = E\big\[Y(1) - Y(0) \mid X = x\big\].\\
 
-Unlike the average treatment effect, $`E[Y(1) - Y(0)]`$, which is one
-number for everyone, $`\tau(x)`$ is a function of the features, and
+Unlike the average treatment effect, \\E\[Y(1) - Y(0)\]\\, which is one
+number for everyone, \\\tau(x)\\ is a function of the features, and
 estimating it shows who benefits most.
 
-Estimating $`\tau(x)`$ rests on three assumptions:
+Estimating \\\tau(x)\\ rests on three assumptions:
 
-- **No unmeasured confounding:** given $`X`$, whether a customer was
+- **No unmeasured confounding:** given \\X\\, whether a customer was
   emailed is unrelated to their potential outcomes.
 - **Overlap:** every kind of customer could have been emailed or not.
-  The **propensity**, $`e(x) = P(W = 1 \mid X = x)`$, each customer’s
+  The **propensity**, \\e(x) = P(W = 1 \mid X = x)\\, each customer’s
   chance of being emailed, is strictly between 0 and 1.
 - **Consistency:** a customer’s observed outcome is the potential
   outcome for the treatment they got, and one customer’s email doesn’t
   change another’s spending.
 
 A randomized experiment guarantees the first two by design, and its
-propensity is known: here, $`e(x) = 0.5`$ for everyone. No learner can
+propensity is known: here, \\e(x) = 0.5\\ for everyone. No learner can
 make up for a violation of these assumptions.
 
 The learners combine a few ordinary prediction problems. Write
-$`\mu_1(x)`$ and $`\mu_0(x)`$ for the mean outcome of emailed and of
-not-emailed customers with features $`x`$, and $`m(x)`$ for the mean
-outcome of all customers with features $`x`$, emailed or not. Under the
-assumptions, $`\tau(x) = \mu_1(x) - \mu_0(x)`$. A hat marks a fitted
-model or an estimate, as in $`\hat\mu_1`$ or $`\hat\tau`$.
+\\\mu_1(x)\\ and \\\mu_0(x)\\ for the mean outcome of emailed and of
+not-emailed customers with features \\x\\, and \\m(x)\\ for the mean
+outcome of all customers with features \\x\\, emailed or not. Under the
+assumptions, \\\tau(x) = \mu_1(x) - \mu_0(x)\\. A hat marks a fitted
+model or an estimate, as in \\\hat\mu_1\\ or \\\hat\tau\\.
 
 ## The five learners
 
@@ -72,18 +70,16 @@ Each learner turns the problem into regressions that any base model can
 fit. In tidycate, `outcome_model` is a workflow for the outcome; the X-,
 R-, and DR-learners also take an `effect_model`, a parsnip model
 specification for the effect, and a `propensity`, either a known number
-or a classification workflow that estimates $`e(x)`$.
+or a classification workflow that estimates \\e(x)\\.
 
 **S-learner**
 ([`s_learner()`](https://jonahrosenberg.github.io/tidycate/reference/s_learner.md);
 [Künzel et al., 2019](https://doi.org/10.1073/pnas.1804597116)). A
-single model, with the treatment as one more feature, $`\hat\mu(x, w)`$.
+single model, with the treatment as one more feature, \\\hat\mu(x, w)\\.
 The estimate is the difference between its predictions with the
 treatment switched on and off:
 
-``` math
-\hat\tau(x) = \hat\mu(x, 1) - \hat\mu(x, 0).
-```
+\\\hat\tau(x) = \hat\mu(x, 1) - \hat\mu(x, 0).\\
 
 It’s the simplest learner, but the model decides how much the treatment
 matters, and a model that rarely uses it (one that is heavily
@@ -96,9 +92,7 @@ toward zero.
 same outcome model, fit twice: once to the treated customers and once to
 the control customers.
 
-``` math
-\hat\tau(x) = \hat\mu_1(x) - \hat\mu_0(x).
-```
+\\\hat\tau(x) = \hat\mu_1(x) - \hat\mu_0(x).\\
 
 The effects can vary freely, but each model sees only part of the data,
 so the estimates are noisy when one group is small.
@@ -107,17 +101,16 @@ so the estimates are noisy when one group is small.
 ([`x_learner()`](https://jonahrosenberg.github.io/tidycate/reference/x_learner.md);
 [Künzel et al., 2019](https://doi.org/10.1073/pnas.1804597116)). It
 starts as a T-learner, then uses each group’s model to estimate every
-customer’s own effect: $`D_i = Y_i - \hat\mu_0(X_i)`$ for treated
-customers and $`D_i = \hat\mu_1(X_i) - Y_i`$ for control customers. An
-effect model is fit to these in each group, giving $`\hat\tau_1(x)`$ and
-$`\hat\tau_0(x)`$, and the two are combined with the propensity:
+customer’s own effect: \\D_i = Y_i - \hat\mu_0(X_i)\\ for treated
+customers and \\D_i = \hat\mu_1(X_i) - Y_i\\ for control customers. An
+effect model is fit to these in each group, giving \\\hat\tau_1(x)\\ and
+\\\hat\tau_0(x)\\, and the two are combined with the propensity:
 
-``` math
-\hat\tau(x) = e(x)\,\hat\tau_0(x) + \big(1 - e(x)\big)\,\hat\tau_1(x).
-```
+\\\hat\tau(x) = e(x)\\\hat\tau_0(x) + \big(1 -
+e(x)\big)\\\hat\tau_1(x).\\
 
-When few customers are treated, $`\hat\tau_0`$ relies on the noisy
-$`\hat\mu_1`$, but $`e(x)`$ is small, so it gets little weight.
+When few customers are treated, \\\hat\tau_0\\ relies on the noisy
+\\\hat\mu_1\\, but \\e(x)\\ is small, so it gets little weight.
 
 **R-learner**
 ([`r_learner()`](https://jonahrosenberg.github.io/tidycate/reference/r_learner.md);
@@ -125,24 +118,21 @@ $`\hat\mu_1`$, but $`e(x)`$ is small, so it gets little weight.
 with residuals. Robinson’s decomposition ([Robinson,
 1988](https://doi.org/10.2307/1912705)) says
 
-``` math
-Y - m(X) = \big(W - e(X)\big)\,\tau(X) + \varepsilon,
-```
+\\Y - m(X) = \big(W - e(X)\big)\\\tau(X) + \varepsilon,\\
 
-where $`\varepsilon`$ averages to zero for any $`X`$ and $`W`$: once the
+where \\\varepsilon\\ averages to zero for any \\X\\ and \\W\\: once the
 part of the outcome that the features predict is removed, what’s left is
 the part of the treatment that the features don’t predict, times the
-effect, plus noise. The R-learner fits $`\hat m`$ and $`\hat e`$ and
+effect, plus noise. The R-learner fits \\\hat m\\ and \\\hat e\\ and
 then chooses the effect model that minimizes
 
-``` math
-\sum_i \Big[\big(Y_i - \hat m(X_i)\big) - \big(W_i - \hat e(X_i)\big)\,\tau(X_i)\Big]^2,
-```
+\\\sum_i \Big\[\big(Y_i - \hat m(X_i)\big) - \big(W_i - \hat
+e(X_i)\big)\\\tau(X_i)\Big\]^2,\\
 
-which is the same as regressing the **pseudo-outcome**
-$`\big(Y_i - \hat m(X_i)\big) / \big(W_i - \hat e(X_i)\big)`$ on
-$`X_i`$, weighting each customer by $`\big(W_i - \hat e(X_i)\big)^2`$.
-When the propensity is 0.5 for everyone, the weights are all equal.
+which is the same as regressing the **pseudo-outcome** \\\big(Y_i - \hat
+m(X_i)\big) / \big(W_i - \hat e(X_i)\big)\\ on \\X_i\\, weighting each
+customer by \\\big(W_i - \hat e(X_i)\big)^2\\. When the propensity is
+0.5 for everyone, the weights are all equal.
 
 **DR-learner**
 ([`dr_learner()`](https://jonahrosenberg.github.io/tidycate/reference/dr_learner.md);
@@ -151,58 +141,54 @@ T-learner’s difference and corrects it with each customer’s residual
 from their own group’s model, divided by their chance of being in that
 group:
 
-``` math
-\hat\varphi_i = \hat\mu_1(X_i) - \hat\mu_0(X_i) + \frac{W_i\,\big(Y_i - \hat\mu_1(X_i)\big)}{\hat e(X_i)} - \frac{(1 - W_i)\,\big(Y_i - \hat\mu_0(X_i)\big)}{1 - \hat e(X_i)},
-```
+\\\hat\varphi_i = \hat\mu_1(X_i) - \hat\mu_0(X_i) +
+\frac{W_i\\\big(Y_i - \hat\mu_1(X_i)\big)}{\hat e(X_i)} - \frac{(1 -
+W_i)\\\big(Y_i - \hat\mu_0(X_i)\big)}{1 - \hat e(X_i)},\\
 
-then regresses the pseudo-outcome $`\hat\varphi_i`$ on $`X_i`$. It is
+then regresses the pseudo-outcome \\\hat\varphi_i\\ on \\X_i\\. It is
 **doubly robust**: its average is right if either the outcome models or
 the propensity is right, and in a randomized experiment the propensity
 is known.
 
-**Cross-fitting.** The R- and DR-learners’ pseudo-outcomes need
-$`\hat m(X_i)`$, $`\hat\mu_1(X_i)`$, $`\hat\mu_0(X_i)`$, and
-$`\hat e(X_i)`$ for the same customers the models learn from. A flexible
-model that is fit and evaluated on the same customers partly memorizes
-their outcomes, effect included, which shrinks the residuals and, with
-them, the estimated effects. So these learners cross-fit: they split the
-data into $`K`$ folds (`folds = 5` by default) and predict each fold
-from models fit to the other folds, so every customer’s predictions come
-from models that never saw them.
+**Cross-fitting.** The R- and DR-learners’ pseudo-outcomes need \\\hat
+m(X_i)\\, \\\hat\mu_1(X_i)\\, \\\hat\mu_0(X_i)\\, and \\\hat e(X_i)\\
+for the same customers the models learn from. A flexible model that is
+fit and evaluated on the same customers partly memorizes their outcomes,
+effect included, which shrinks the residuals and, with them, the
+estimated effects. So these learners cross-fit: they split the data into
+\\K\\ folds (`folds = 5` by default) and predict each fold from models
+fit to the other folds, so every customer’s predictions come from models
+that never saw them.
 
 ## Checking the estimates
 
-Real data never reveals $`\tau`$, so estimates are checked on held-out
+Real data never reveals \\\tau\\, so estimates are checked on held-out
 customers from a randomized experiment, using only their observed
-outcomes. Rank the test customers by $`\hat\tau`$, highest first, and
-take the top share $`s`$ of the list. Let $`\bar Y_T(s)`$ and
-$`\bar Y_C(s)`$ be the mean outcomes of the emailed and the not-emailed
+outcomes. Rank the test customers by \\\hat\tau\\, highest first, and
+take the top share \\s\\ of the list. Let \\\bar Y_T(s)\\ and \\\bar
+Y_C(s)\\ be the mean outcomes of the emailed and the not-emailed
 customers in that top group. Because the email was assigned at random,
 their difference estimates the average effect in the top group.
 
-- **Uplift at $`k`$**
+- **Uplift at \\k\\**
   ([`uplift_at_k()`](https://jonahrosenberg.github.io/tidycate/reference/uplift_at_k.md))
-  is that difference for the top share $`k`$ (by default, 30%), the
+  is that difference for the top share \\k\\ (by default, 30%), the
   average effect among the customers the estimates rank highest:
 
-  ``` math
-  \text{uplift}(k) = \bar Y_T(k) - \bar Y_C(k).
-  ```
+  \\\text{uplift}(k) = \bar Y_T(k) - \bar Y_C(k).\\
 
 - **The Qini curve**
   ([`qini_curve()`](https://jonahrosenberg.github.io/tidycate/reference/qini_curve.md))
-  is $`g(s) = \big(\bar Y_T(s) - \bar Y_C(s)\big)\, s`$, the gain per
-  customer on the whole list from emailing only its top share $`s`$. At
-  $`s = 1`$, everyone is emailed, and $`g(1)`$ is the overall difference
-  in means. A random ranking gives the straight line $`s\, g(1)`$.
+  is \\g(s) = \big(\bar Y_T(s) - \bar Y_C(s)\big)\\ s\\, the gain per
+  customer on the whole list from emailing only its top share \\s\\. At
+  \\s = 1\\, everyone is emailed, and \\g(1)\\ is the overall difference
+  in means. A random ranking gives the straight line \\s\\ g(1)\\.
 
 - **The Qini coefficient**
   ([`qini_coef()`](https://jonahrosenberg.github.io/tidycate/reference/qini_coef.md))
   is the area between the curve and that line:
 
-  ``` math
-  Q = \int_0^1 \big(g(s) - s\, g(1)\big)\, ds,
-  ```
+  \\Q = \int_0^1 \big(g(s) - s\\ g(1)\big)\\ ds,\\
 
   in dollars per customer. A positive value means the ranking beats a
   random one. Its best possible value depends on how much the true
@@ -211,13 +197,12 @@ their difference estimates the average effect in the top group.
 
 - **The calibration table**
   ([`cate_cal_table()`](https://jonahrosenberg.github.io/tidycate/reference/cate_cal_table.md))
-  splits the customers into bins by $`\hat\tau`$ and compares each bin’s
-  mean estimate with its observed effect, $`\bar Y_T - \bar Y_C`$, whose
-  standard error is
-  $`\sqrt{\hat\sigma_T^2 / n_T + \hat\sigma_C^2 / n_C}`$
-  ($`\hat\sigma^2`$ is a group’s outcome variance in the bin and $`n`$
-  its size). This checks the size of the estimates as well as their
-  order.
+  splits the customers into bins by \\\hat\tau\\ and compares each bin’s
+  mean estimate with its observed effect, \\\bar Y_T - \bar Y_C\\, whose
+  standard error is \\\sqrt{\hat\sigma_T^2 / n_T + \hat\sigma_C^2 /
+  n_C}\\ (\\\hat\sigma^2\\ is a group’s outcome variance in the bin and
+  \\n\\ its size). This checks the size of the estimates as well as
+  their order.
 
 Each score comes from a finite test set, so it is noisy: even with
 thousands of test customers, the difference between two learners’ scores
@@ -230,11 +215,10 @@ In a simulation, the true effects are known, so the estimates can be
 checked against them directly. The **PEHE** (precision in estimating
 heterogeneous effects) is the root mean squared error of the estimates,
 
-``` math
-\text{PEHE} = \sqrt{\frac{1}{n}\sum_i \big(\hat\tau(X_i) - \tau(X_i)\big)^2},
-```
+\\\text{PEHE} = \sqrt{\frac{1}{n}\sum_i \big(\hat\tau(X_i) -
+\tau(X_i)\big)^2},\\
 
-It needs $`\tau`$, so it is only available in simulations.
+It needs \\\tau\\, so it is only available in simulations.
 
 ## An S-learner on a simple campaign
 
@@ -342,7 +326,7 @@ straight line. It peaks for customers who last bought six or seven
 months ago, jumps by about \$4 for customers who spent more than about
 \$250 last year, and is \$2 higher for customers who shop through
 several channels. Each customer’s own effect (`ite`) also varies
-randomly around $`\tau(x)`$, which no learner can predict.
+randomly around \\\tau(x)\\, which no learner can predict.
 
 ``` r
 
@@ -386,7 +370,7 @@ rich_train <- training(rich_split) |> select(-tau, -ite)
 rich_test  <- testing(rich_split)
 ```
 
-The R-learner takes three base models: an outcome model for $`m(x)`$,
+The R-learner takes three base models: an outcome model for \\m(x)\\,
 which leaves out the treatment; an effect model; and a propensity. The
 first combination pairs boosted trees for the outcome with an elastic
 net for the effect, and uses the known propensity of 0.5. The effect
@@ -419,7 +403,7 @@ The second combination swaps every base model: MARS for the outcome,
 boosted trees for the effect, and a propensity estimated by logistic
 regression, all with a plain formula. The estimated propensities aren’t
 all exactly 0.5, so the R-learner now fits the effect model with unequal
-weights, $`(W_i - \hat e(X_i))^2`$. The call to
+weights, \\(W_i - \hat e(X_i))^2\\. The call to
 [`r_learner()`](https://jonahrosenberg.github.io/tidycate/reference/r_learner.md)
 stays the same:
 

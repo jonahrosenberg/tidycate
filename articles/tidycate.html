@@ -5,7 +5,13 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>An introduction to `tidycate` • tidycate</title>
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<!-- mathjax math --><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha256-MASABpB4tYktI2Oitl4t+78w/lyA+D7b/s9GEP0JOGI=" crossorigin="anonymous"></script><script>
+  window.MathJax = {
+    chtml: {
+      fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
+    }
+  };
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
@@ -79,76 +85,48 @@ fits.</p>
 </h2>
 <p>Throughout, the example is an online store that emails a random half
 of its customers and records how much each one spends. For customer
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>,
-let
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>W</mi><mi>i</mi></msub><annotation encoding="application/x-tex">W_i</annotation></semantics></math>
-be 1 if they were emailed and 0 if not,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>X</mi><mi>i</mi></msub><annotation encoding="application/x-tex">X_i</annotation></semantics></math>
-their features (such as the months since their last purchase), and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Y</mi><mi>i</mi></msub><annotation encoding="application/x-tex">Y_i</annotation></semantics></math>
-their spending.</p>
-<p>Each customer has two <strong>potential outcomes</strong>:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Y</mi><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">Y_i(1)</annotation></semantics></math>,
-what they would spend if emailed, and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Y</mi><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">Y_i(0)</annotation></semantics></math>,
-what they would spend if not. The email’s effect on them is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Y</mi><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mi>Y</mi><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">Y_i(1) - Y_i(0)</annotation></semantics></math>.
-But only one of the two is ever observed,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Y</mi><mi>i</mi></msub><mo>=</mo><msub><mi>Y</mi><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>W</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">Y_i = Y_i(W_i)</annotation></semantics></math>,
-so no customer’s own effect can be seen, and it can’t be used as the
-target of a prediction model.</p>
+<span class="math inline">\(i\)</span>, let <span class="math inline">\(W_i\)</span> be 1 if they were emailed and 0 if
+not, <span class="math inline">\(X_i\)</span> their features (such as
+the months since their last purchase), and <span class="math inline">\(Y_i\)</span> their spending.</p>
+<p>Each customer has two <strong>potential outcomes</strong>: <span class="math inline">\(Y_i(1)\)</span>, what they would spend if emailed,
+and <span class="math inline">\(Y_i(0)\)</span>, what they would spend
+if not. The email’s effect on them is <span class="math inline">\(Y_i(1)
+- Y_i(0)\)</span>. But only one of the two is ever observed, <span class="math inline">\(Y_i = Y_i(W_i)\)</span>, so no customer’s own
+effect can be seen, and it can’t be used as the target of a prediction
+model.</p>
 <p>What can be estimated is the <strong>conditional average treatment
 effect</strong> (CATE), the average effect among customers with the same
 features:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>E</mi><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">[</mo><mi>Y</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>Y</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">]</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">\tau(x) = E\big[Y(1) - Y(0) \mid X = x\big].</annotation></semantics></math></p>
-<p>Unlike the average treatment effect,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo stretchy="false" form="prefix">[</mo><mi>Y</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>Y</mi><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">E[Y(1) - Y(0)]</annotation></semantics></math>,
-which is one number for everyone,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\tau(x)</annotation></semantics></math>
-is a function of the features, and estimating it shows who benefits
-most.</p>
-<p>Estimating
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\tau(x)</annotation></semantics></math>
-rests on three assumptions:</p>
+<p><span class="math display">\[\tau(x) = E\big[Y(1) - Y(0) \mid X =
+x\big].\]</span></p>
+<p>Unlike the average treatment effect, <span class="math inline">\(E[Y(1) - Y(0)]\)</span>, which is one number for
+everyone, <span class="math inline">\(\tau(x)\)</span> is a function of
+the features, and estimating it shows who benefits most.</p>
+<p>Estimating <span class="math inline">\(\tau(x)\)</span> rests on
+three assumptions:</p>
 <ul>
 <li>
-<strong>No unmeasured confounding:</strong> given
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>,
-whether a customer was emailed is unrelated to their potential
-outcomes.</li>
+<strong>No unmeasured confounding:</strong> given <span class="math inline">\(X\)</span>, whether a customer was emailed is
+unrelated to their potential outcomes.</li>
 <li>
 <strong>Overlap:</strong> every kind of customer could have been
-emailed or not. The <strong>propensity</strong>,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>P</mi><mo stretchy="false" form="prefix">(</mo><mi>W</mi><mo>=</mo><mn>1</mn><mo>∣</mo><mi>X</mi><mo>=</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">e(x) = P(W = 1 \mid X = x)</annotation></semantics></math>,
-each customer’s chance of being emailed, is strictly between 0 and
-1.</li>
+emailed or not. The <strong>propensity</strong>, <span class="math inline">\(e(x) = P(W = 1 \mid X = x)\)</span>, each
+customer’s chance of being emailed, is strictly between 0 and 1.</li>
 <li>
 <strong>Consistency:</strong> a customer’s observed outcome is the
 potential outcome for the treatment they got, and one customer’s email
 doesn’t change another’s spending.</li>
 </ul>
 <p>A randomized experiment guarantees the first two by design, and its
-propensity is known: here,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">e(x) = 0.5</annotation></semantics></math>
-for everyone. No learner can make up for a violation of these
-assumptions.</p>
-<p>The learners combine a few ordinary prediction problems. Write
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mu_1(x)</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mu_0(x)</annotation></semantics></math>
-for the mean outcome of emailed and of not-emailed customers with
-features
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>,
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">m(x)</annotation></semantics></math>
-for the mean outcome of all customers with features
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>,
-emailed or not. Under the assumptions,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>μ</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mi>μ</mi><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\tau(x) = \mu_1(x) - \mu_0(x)</annotation></semantics></math>.
-A hat marks a fitted model or an estimate, as in
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><annotation encoding="application/x-tex">\hat\mu_1</annotation></semantics></math>
-or
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>τ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\tau</annotation></semantics></math>.</p>
+propensity is known: here, <span class="math inline">\(e(x) =
+0.5\)</span> for everyone. No learner can make up for a violation of
+these assumptions.</p>
+<p>The learners combine a few ordinary prediction problems. Write <span class="math inline">\(\mu_1(x)\)</span> and <span class="math inline">\(\mu_0(x)\)</span> for the mean outcome of emailed
+and of not-emailed customers with features <span class="math inline">\(x\)</span>, and <span class="math inline">\(m(x)\)</span> for the mean outcome of all
+customers with features <span class="math inline">\(x\)</span>, emailed
+or not. Under the assumptions, <span class="math inline">\(\tau(x) =
+\mu_1(x) - \mu_0(x)\)</span>. A hat marks a fitted model or an estimate,
+as in <span class="math inline">\(\hat\mu_1\)</span> or <span class="math inline">\(\hat\tau\)</span>.</p>
 </div>
 <div class="section level2">
 <h2 id="the-five-learners">The five learners<a class="anchor" aria-label="anchor" href="#the-five-learners"></a>
@@ -158,14 +136,13 @@ can fit. In tidycate, <code>outcome_model</code> is a workflow for the
 outcome; the X-, R-, and DR-learners also take an
 <code>effect_model</code>, a parsnip model specification for the effect,
 and a <code>propensity</code>, either a known number or a classification
-workflow that estimates
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">e(x)</annotation></semantics></math>.</p>
+workflow that estimates <span class="math inline">\(e(x)\)</span>.</p>
 <p><strong>S-learner</strong> (<code><a href="../reference/s_learner.html">s_learner()</a></code>; <a href="https://doi.org/10.1073/pnas.1804597116" class="external-link">Künzel et al., 2019</a>).
-A single model, with the treatment as one more feature,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>w</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu(x, w)</annotation></semantics></math>.
-The estimate is the difference between its predictions with the
-treatment switched on and off:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">\hat\tau(x) = \hat\mu(x, 1) - \hat\mu(x, 0).</annotation></semantics></math></p>
+A single model, with the treatment as one more feature, <span class="math inline">\(\hat\mu(x, w)\)</span>. The estimate is the
+difference between its predictions with the treatment switched on and
+off:</p>
+<p><span class="math display">\[\hat\tau(x) = \hat\mu(x, 1) - \hat\mu(x,
+0).\]</span></p>
 <p>It’s the simplest learner, but the model decides how much the
 treatment matters, and a model that rarely uses it (one that is heavily
 regularized, or a tree that seldom splits on it) pulls the estimates
@@ -173,141 +150,103 @@ toward zero.</p>
 <p><strong>T-learner</strong> (<code><a href="../reference/t_learner.html">t_learner()</a></code>; <a href="https://doi.org/10.1073/pnas.1804597116" class="external-link">Künzel et al., 2019</a>).
 The same outcome model, fit twice: once to the treated customers and
 once to the control customers.</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">\hat\tau(x) = \hat\mu_1(x) - \hat\mu_0(x).</annotation></semantics></math></p>
+<p><span class="math display">\[\hat\tau(x) = \hat\mu_1(x) -
+\hat\mu_0(x).\]</span></p>
 <p>The effects can vary freely, but each model sees only part of the
 data, so the estimates are noisy when one group is small.</p>
 <p><strong>X-learner</strong> (<code><a href="../reference/x_learner.html">x_learner()</a></code>; <a href="https://doi.org/10.1073/pnas.1804597116" class="external-link">Künzel et al., 2019</a>).
 It starts as a T-learner, then uses each group’s model to estimate every
-customer’s own effect:
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mi>i</mi></msub><mo>=</mo><msub><mi>Y</mi><mi>i</mi></msub><mo>−</mo><msub><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">D_i = Y_i - \hat\mu_0(X_i)</annotation></semantics></math>
-for treated customers and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mi>i</mi></msub><mo>=</mo><msub><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mi>Y</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">D_i = \hat\mu_1(X_i) - Y_i</annotation></semantics></math>
-for control customers. An effect model is fit to these in each group,
-giving
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\tau_1(x)</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\tau_0(x)</annotation></semantics></math>,
-and the two are combined with the propensity:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>e</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><msub><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>e</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mspace width="0.167em"></mspace><msub><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">\hat\tau(x) = e(x)\,\hat\tau_0(x) + \big(1 - e(x)\big)\,\hat\tau_1(x).</annotation></semantics></math></p>
-<p>When few customers are treated,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mn>0</mn></msub><annotation encoding="application/x-tex">\hat\tau_0</annotation></semantics></math>
-relies on the noisy
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><annotation encoding="application/x-tex">\hat\mu_1</annotation></semantics></math>,
-but
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">e(x)</annotation></semantics></math>
-is small, so it gets little weight.</p>
+customer’s own effect: <span class="math inline">\(D_i = Y_i -
+\hat\mu_0(X_i)\)</span> for treated customers and <span class="math inline">\(D_i = \hat\mu_1(X_i) - Y_i\)</span> for control
+customers. An effect model is fit to these in each group, giving <span class="math inline">\(\hat\tau_1(x)\)</span> and <span class="math inline">\(\hat\tau_0(x)\)</span>, and the two are combined
+with the propensity:</p>
+<p><span class="math display">\[\hat\tau(x) = e(x)\,\hat\tau_0(x) +
+\big(1 - e(x)\big)\,\hat\tau_1(x).\]</span></p>
+<p>When few customers are treated, <span class="math inline">\(\hat\tau_0\)</span> relies on the noisy <span class="math inline">\(\hat\mu_1\)</span>, but <span class="math inline">\(e(x)\)</span> is small, so it gets little
+weight.</p>
 <p><strong>R-learner</strong> (<code><a href="../reference/r_learner.html">r_learner()</a></code>; <a href="https://doi.org/10.1093/biomet/asaa076" class="external-link">Nie and Wager, 2021</a>).
 It works with residuals. Robinson’s decomposition (<a href="https://doi.org/10.2307/1912705" class="external-link">Robinson, 1988</a>) says</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi><mo>−</mo><mi>m</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mi>W</mi><mo>−</mo><mi>e</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>τ</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi>ε</mi><mo>,</mo></mrow><annotation encoding="application/x-tex">Y - m(X) = \big(W - e(X)\big)\,\tau(X) + \varepsilon,</annotation></semantics></math></p>
-<p>where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ε</mi><annotation encoding="application/x-tex">\varepsilon</annotation></semantics></math>
-averages to zero for any
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>X</mi><annotation encoding="application/x-tex">X</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>W</mi><annotation encoding="application/x-tex">W</annotation></semantics></math>:
-once the part of the outcome that the features predict is removed,
-what’s left is the part of the treatment that the features don’t
-predict, times the effect, plus noise. The R-learner fits
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>m</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat m</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>e</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat e</annotation></semantics></math>
-and then chooses the effect model that minimizes</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munder><mo>∑</mo><mi>i</mi></munder><mo minsize="180%" maxsize="180%" stretchy="true" form="prefix">[</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><msub><mi>Y</mi><mi>i</mi></msub><mo>−</mo><mover><mi>m</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mo>−</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><msub><mi>W</mi><mi>i</mi></msub><mo>−</mo><mover><mi>e</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>τ</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><msup><mo minsize="180%" maxsize="180%" stretchy="true" form="postfix">]</mo><mn>2</mn></msup><mo>,</mo></mrow><annotation encoding="application/x-tex">\sum_i \Big[\big(Y_i - \hat m(X_i)\big) - \big(W_i - \hat e(X_i)\big)\,\tau(X_i)\Big]^2,</annotation></semantics></math></p>
+<p><span class="math display">\[Y - m(X) = \big(W - e(X)\big)\,\tau(X) +
+\varepsilon,\]</span></p>
+<p>where <span class="math inline">\(\varepsilon\)</span> averages to
+zero for any <span class="math inline">\(X\)</span> and <span class="math inline">\(W\)</span>: once the part of the outcome that the
+features predict is removed, what’s left is the part of the treatment
+that the features don’t predict, times the effect, plus noise. The
+R-learner fits <span class="math inline">\(\hat m\)</span> and <span class="math inline">\(\hat e\)</span> and then chooses the effect model
+that minimizes</p>
+<p><span class="math display">\[\sum_i \Big[\big(Y_i - \hat m(X_i)\big)
+- \big(W_i - \hat e(X_i)\big)\,\tau(X_i)\Big]^2,\]</span></p>
 <p>which is the same as regressing the <strong>pseudo-outcome</strong>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><msub><mi>Y</mi><mi>i</mi></msub><mo>−</mo><mover><mi>m</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mi>/</mi><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><msub><mi>W</mi><mi>i</mi></msub><mo>−</mo><mover><mi>e</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\big(Y_i - \hat m(X_i)\big) / \big(W_i - \hat e(X_i)\big)</annotation></semantics></math>
-on
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>X</mi><mi>i</mi></msub><annotation encoding="application/x-tex">X_i</annotation></semantics></math>,
-weighting each customer by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><msub><mi>W</mi><mi>i</mi></msub><mo>−</mo><mover><mi>e</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><msup><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\big(W_i - \hat e(X_i)\big)^2</annotation></semantics></math>.
-When the propensity is 0.5 for everyone, the weights are all equal.</p>
+<span class="math inline">\(\big(Y_i - \hat m(X_i)\big) / \big(W_i -
+\hat e(X_i)\big)\)</span> on <span class="math inline">\(X_i\)</span>,
+weighting each customer by <span class="math inline">\(\big(W_i - \hat
+e(X_i)\big)^2\)</span>. When the propensity is 0.5 for everyone, the
+weights are all equal.</p>
 <p><strong>DR-learner</strong> (<code><a href="../reference/dr_learner.html">dr_learner()</a></code>; <a href="https://doi.org/10.1214/23-EJS2157" class="external-link">Kennedy, 2023</a>). It starts
 from the T-learner’s difference and corrects it with each customer’s
 residual from their own group’s model, divided by their chance of being
 in that group:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>φ</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><mo>=</mo><msub><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mfrac><mrow><msub><mi>W</mi><mi>i</mi></msub><mspace width="0.167em"></mspace><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><msub><mi>Y</mi><mi>i</mi></msub><mo>−</mo><msub><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo></mrow><mrow><mover><mi>e</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mo>−</mo><mfrac><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>W</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><msub><mi>Y</mi><mi>i</mi></msub><mo>−</mo><msub><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo></mrow><mrow><mn>1</mn><mo>−</mo><mover><mi>e</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">\hat\varphi_i = \hat\mu_1(X_i) - \hat\mu_0(X_i) + \frac{W_i\,\big(Y_i - \hat\mu_1(X_i)\big)}{\hat e(X_i)} - \frac{(1 - W_i)\,\big(Y_i - \hat\mu_0(X_i)\big)}{1 - \hat e(X_i)},</annotation></semantics></math></p>
-<p>then regresses the pseudo-outcome
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>φ</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><annotation encoding="application/x-tex">\hat\varphi_i</annotation></semantics></math>
-on
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>X</mi><mi>i</mi></msub><annotation encoding="application/x-tex">X_i</annotation></semantics></math>.
-It is <strong>doubly robust</strong>: its average is right if either the
-outcome models or the propensity is right, and in a randomized
-experiment the propensity is known.</p>
+<p><span class="math display">\[\hat\varphi_i = \hat\mu_1(X_i) -
+\hat\mu_0(X_i) + \frac{W_i\,\big(Y_i - \hat\mu_1(X_i)\big)}{\hat e(X_i)}
+- \frac{(1 - W_i)\,\big(Y_i - \hat\mu_0(X_i)\big)}{1 - \hat
+e(X_i)},\]</span></p>
+<p>then regresses the pseudo-outcome <span class="math inline">\(\hat\varphi_i\)</span> on <span class="math inline">\(X_i\)</span>. It is <strong>doubly
+robust</strong>: its average is right if either the outcome models or
+the propensity is right, and in a randomized experiment the propensity
+is known.</p>
 <p><strong>Cross-fitting.</strong> The R- and DR-learners’
-pseudo-outcomes need
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>m</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat m(X_i)</annotation></semantics></math>,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu_1(X_i)</annotation></semantics></math>,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>μ</mi><mo accent="true">̂</mo></mover><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat\mu_0(X_i)</annotation></semantics></math>,
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>e</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat e(X_i)</annotation></semantics></math>
-for the same customers the models learn from. A flexible model that is
-fit and evaluated on the same customers partly memorizes their outcomes,
-effect included, which shrinks the residuals and, with them, the
-estimated effects. So these learners cross-fit: they split the data into
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
-folds (<code>folds = 5</code> by default) and predict each fold from
-models fit to the other folds, so every customer’s predictions come from
-models that never saw them.</p>
+pseudo-outcomes need <span class="math inline">\(\hat m(X_i)\)</span>,
+<span class="math inline">\(\hat\mu_1(X_i)\)</span>, <span class="math inline">\(\hat\mu_0(X_i)\)</span>, and <span class="math inline">\(\hat e(X_i)\)</span> for the same customers the
+models learn from. A flexible model that is fit and evaluated on the
+same customers partly memorizes their outcomes, effect included, which
+shrinks the residuals and, with them, the estimated effects. So these
+learners cross-fit: they split the data into <span class="math inline">\(K\)</span> folds (<code>folds = 5</code> by
+default) and predict each fold from models fit to the other folds, so
+every customer’s predictions come from models that never saw them.</p>
 </div>
 <div class="section level2">
 <h2 id="checking-the-estimates">Checking the estimates<a class="anchor" aria-label="anchor" href="#checking-the-estimates"></a>
 </h2>
-<p>Real data never reveals
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>,
-so estimates are checked on held-out customers from a randomized
+<p>Real data never reveals <span class="math inline">\(\tau\)</span>, so
+estimates are checked on held-out customers from a randomized
 experiment, using only their observed outcomes. Rank the test customers
-by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>τ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\tau</annotation></semantics></math>,
-highest first, and take the top share
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>
-of the list. Let
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>Y</mi><mo accent="true">‾</mo></mover><mi>T</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>s</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\bar Y_T(s)</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>Y</mi><mo accent="true">‾</mo></mover><mi>C</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>s</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\bar Y_C(s)</annotation></semantics></math>
-be the mean outcomes of the emailed and the not-emailed customers in
-that top group. Because the email was assigned at random, their
-difference estimates the average effect in the top group.</p>
+by <span class="math inline">\(\hat\tau\)</span>, highest first, and
+take the top share <span class="math inline">\(s\)</span> of the list.
+Let <span class="math inline">\(\bar Y_T(s)\)</span> and <span class="math inline">\(\bar Y_C(s)\)</span> be the mean outcomes of the
+emailed and the not-emailed customers in that top group. Because the
+email was assigned at random, their difference estimates the average
+effect in the top group.</p>
 <ul>
 <li>
-<p><strong>Uplift at
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math></strong>
-(<code><a href="../reference/uplift_at_k.html">uplift_at_k()</a></code>) is that difference for the top share
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
-(by default, 30%), the average effect among the customers the estimates
-rank highest:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">uplift</mtext><mo stretchy="false" form="prefix">(</mo><mi>k</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mover><mi>Y</mi><mo accent="true">‾</mo></mover><mi>T</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>k</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mover><mi>Y</mi><mo accent="true">‾</mo></mover><mi>C</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>k</mi><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">\text{uplift}(k) = \bar Y_T(k) - \bar Y_C(k).</annotation></semantics></math></p>
+<p><strong>Uplift at <span class="math inline">\(k\)</span></strong>
+(<code><a href="../reference/uplift_at_k.html">uplift_at_k()</a></code>) is that difference for the top share <span class="math inline">\(k\)</span> (by default, 30%), the average effect
+among the customers the estimates rank highest:</p>
+<p><span class="math display">\[\text{uplift}(k) = \bar Y_T(k) - \bar
+Y_C(k).\]</span></p>
 </li>
 <li><p><strong>The Qini curve</strong> (<code><a href="../reference/qini_curve.html">qini_curve()</a></code>) is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo stretchy="false" form="prefix">(</mo><mi>s</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><msub><mover><mi>Y</mi><mo accent="true">‾</mo></mover><mi>T</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>s</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mover><mi>Y</mi><mo accent="true">‾</mo></mover><mi>C</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>s</mi><mo stretchy="false" form="postfix">)</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>s</mi></mrow><annotation encoding="application/x-tex">g(s) = \big(\bar Y_T(s) - \bar Y_C(s)\big)\, s</annotation></semantics></math>,
-the gain per customer on the whole list from emailing only its top share
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>.
-At
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">s = 1</annotation></semantics></math>,
-everyone is emailed, and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">g(1)</annotation></semantics></math>
-is the overall difference in means. A random ranking gives the straight
-line
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mspace width="0.167em"></mspace><mi>g</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">s\, g(1)</annotation></semantics></math>.</p></li>
+<span class="math inline">\(g(s) = \big(\bar Y_T(s) - \bar Y_C(s)\big)\,
+s\)</span>, the gain per customer on the whole list from emailing only
+its top share <span class="math inline">\(s\)</span>. At <span class="math inline">\(s = 1\)</span>, everyone is emailed, and <span class="math inline">\(g(1)\)</span> is the overall difference in means.
+A random ranking gives the straight line <span class="math inline">\(s\,
+g(1)\)</span>.</p></li>
 <li>
 <p><strong>The Qini coefficient</strong> (<code><a href="../reference/qini_coef.html">qini_coef()</a></code>)
 is the area between the curve and that line:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><msubsup><mo>∫</mo><mn>0</mn><mn>1</mn></msubsup><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mi>g</mi><mo stretchy="false" form="prefix">(</mo><mi>s</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>s</mi><mspace width="0.167em"></mspace><mi>g</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>d</mi><mi>s</mi><mo>,</mo></mrow><annotation encoding="application/x-tex">Q = \int_0^1 \big(g(s) - s\, g(1)\big)\, ds,</annotation></semantics></math></p>
+<p><span class="math display">\[Q = \int_0^1 \big(g(s) - s\, g(1)\big)\,
+ds,\]</span></p>
 <p>in dollars per customer. A positive value means the ranking beats a
 random one. Its best possible value depends on how much the true effects
 vary, so compare learners only on the same data. It measures the order
 of the estimates, not their size.</p>
 </li>
 <li><p><strong>The calibration table</strong>
-(<code><a href="../reference/cate_cal_table.html">cate_cal_table()</a></code>) splits the customers into bins by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>τ</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat\tau</annotation></semantics></math>
-and compares each bin’s mean estimate with its observed effect,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>Y</mi><mo accent="true">‾</mo></mover><mi>T</mi></msub><mo>−</mo><msub><mover><mi>Y</mi><mo accent="true">‾</mo></mover><mi>C</mi></msub></mrow><annotation encoding="application/x-tex">\bar Y_T - \bar Y_C</annotation></semantics></math>,
-whose standard error is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mrow><msubsup><mover><mi>σ</mi><mo accent="true">̂</mo></mover><mi>T</mi><mn>2</mn></msubsup><mi>/</mi><msub><mi>n</mi><mi>T</mi></msub><mo>+</mo><msubsup><mover><mi>σ</mi><mo accent="true">̂</mo></mover><mi>C</mi><mn>2</mn></msubsup><mi>/</mi><msub><mi>n</mi><mi>C</mi></msub></mrow></msqrt><annotation encoding="application/x-tex">\sqrt{\hat\sigma_T^2 / n_T + \hat\sigma_C^2 / n_C}</annotation></semantics></math>
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mover><mi>σ</mi><mo accent="true">̂</mo></mover><mn>2</mn></msup><annotation encoding="application/x-tex">\hat\sigma^2</annotation></semantics></math>
-is a group’s outcome variance in the bin and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
-its size). This checks the size of the estimates as well as their
-order.</p></li>
+(<code><a href="../reference/cate_cal_table.html">cate_cal_table()</a></code>) splits the customers into bins by <span class="math inline">\(\hat\tau\)</span> and compares each bin’s mean
+estimate with its observed effect, <span class="math inline">\(\bar Y_T
+- \bar Y_C\)</span>, whose standard error is <span class="math inline">\(\sqrt{\hat\sigma_T^2 / n_T + \hat\sigma_C^2 /
+n_C}\)</span> (<span class="math inline">\(\hat\sigma^2\)</span> is a
+group’s outcome variance in the bin and <span class="math inline">\(n\)</span> its size). This checks the size of the
+estimates as well as their order.</p></li>
 </ul>
 <p>Each score comes from a finite test set, so it is noisy: even with
 thousands of test customers, the difference between two learners’ scores
@@ -318,10 +257,10 @@ example with <code><a href="https://rsample.tidymodels.org/reference/bootstraps.
 checked against them directly. The <strong>PEHE</strong> (precision in
 estimating heterogeneous effects) is the root mean squared error of the
 estimates,</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">PEHE</mtext><mo>=</mo><msqrt><mrow><mfrac><mn>1</mn><mi>n</mi></mfrac><munder><mo>∑</mo><mi>i</mi></munder><mo minsize="120%" maxsize="120%" stretchy="true" form="prefix">(</mo><mover><mi>τ</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>τ</mi><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><msup><mo minsize="120%" maxsize="120%" stretchy="true" form="postfix">)</mo><mn>2</mn></msup></mrow></msqrt><mo>,</mo></mrow><annotation encoding="application/x-tex">\text{PEHE} = \sqrt{\frac{1}{n}\sum_i \big(\hat\tau(X_i) - \tau(X_i)\big)^2},</annotation></semantics></math></p>
-<p>It needs
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>,
-so it is only available in simulations.</p>
+<p><span class="math display">\[\text{PEHE} = \sqrt{\frac{1}{n}\sum_i
+\big(\hat\tau(X_i) - \tau(X_i)\big)^2},\]</span></p>
+<p>It needs <span class="math inline">\(\tau\)</span>, so it is only
+available in simulations.</p>
 </div>
 <div class="section level2">
 <h2 id="an-s-learner-on-a-simple-campaign">An S-learner on a simple campaign<a class="anchor" aria-label="anchor" href="#an-s-learner-on-a-simple-campaign"></a>
@@ -408,9 +347,8 @@ straight line. It peaks for customers who last bought six or seven
 months ago, jumps by about $4 for customers who spent more than about
 $250 last year, and is $2 higher for customers who shop through several
 channels. Each customer’s own effect (<code>ite</code>) also varies
-randomly around
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\tau(x)</annotation></semantics></math>,
-which no learner can predict.</p>
+randomly around <span class="math inline">\(\tau(x)\)</span>, which no
+learner can predict.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">40000</span></span>
@@ -450,16 +388,14 @@ which no learner can predict.</p>
 <span><span class="va">rich_split</span> <span class="op">&lt;-</span> <span class="fu">initial_split</span><span class="op">(</span><span class="va">rich</span>, strata <span class="op">=</span> <span class="va">emailed</span><span class="op">)</span></span>
 <span><span class="va">rich_train</span> <span class="op">&lt;-</span> <span class="fu">training</span><span class="op">(</span><span class="va">rich_split</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">select</span><span class="op">(</span><span class="op">-</span><span class="va">tau</span>, <span class="op">-</span><span class="va">ite</span><span class="op">)</span></span>
 <span><span class="va">rich_test</span>  <span class="op">&lt;-</span> <span class="fu">testing</span><span class="op">(</span><span class="va">rich_split</span><span class="op">)</span></span></code></pre></div>
-<p>The R-learner takes three base models: an outcome model for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">m(x)</annotation></semantics></math>,
-which leaves out the treatment; an effect model; and a propensity. The
-first combination pairs boosted trees for the outcome with an elastic
-net for the effect, and uses the known propensity of 0.5. The effect
-model reuses the outcome model’s recipe, so the natural splines on
-<code>recency</code> and <code>history</code> are what let a linear
-effect model follow a curved effect, and the elastic net can shrink the
-15 useless features toward zero. The penalty is fixed here rather than
-tuned.</p>
+<p>The R-learner takes three base models: an outcome model for <span class="math inline">\(m(x)\)</span>, which leaves out the treatment; an
+effect model; and a propensity. The first combination pairs boosted
+trees for the outcome with an elastic net for the effect, and uses the
+known propensity of 0.5. The effect model reuses the outcome model’s
+recipe, so the natural splines on <code>recency</code> and
+<code>history</code> are what let a linear effect model follow a curved
+effect, and the elastic net can shrink the 15 useless features toward
+zero. The penalty is fixed here rather than tuned.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rich_recipe</span> <span class="op">&lt;-</span> <span class="fu">recipe</span><span class="op">(</span><span class="va">spend</span> <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="va">rich_train</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">step_rm</span><span class="op">(</span><span class="va">emailed</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -481,9 +417,8 @@ tuned.</p>
 boosted trees for the effect, and a propensity estimated by logistic
 regression, all with a plain formula. The estimated propensities aren’t
 all exactly 0.5, so the R-learner now fits the effect model with unequal
-weights,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>W</mi><mi>i</mi></msub><mo>−</mo><mover><mi>e</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><msub><mi>X</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">)</mo><msup><mo stretchy="false" form="postfix">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">(W_i - \hat e(X_i))^2</annotation></semantics></math>.
-The call to <code><a href="../reference/r_learner.html">r_learner()</a></code> stays the same:</p>
+weights, <span class="math inline">\((W_i - \hat e(X_i))^2\)</span>. The
+call to <code><a href="../reference/r_learner.html">r_learner()</a></code> stays the same:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">outcome_b</span> <span class="op">&lt;-</span> <span class="fu">workflow</span><span class="op">(</span><span class="va">spend</span> <span class="op">~</span> <span class="va">.</span> <span class="op">-</span> <span class="va">emailed</span>, <span class="fu">mars</span><span class="op">(</span>mode <span class="op">=</span> <span class="st">"regression"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">effect_b</span> <span class="op">&lt;-</span> <span class="fu">boost_tree</span><span class="op">(</span>mode <span class="op">=</span> <span class="st">"regression"</span>, trees <span class="op">=</span> <span class="fl">300</span>, tree_depth <span class="op">=</span> <span class="fl">2</span>,</span>
