@@ -1,6 +1,7 @@
 url: https://jonahrosenberg.github.io/tidycate/
 template:
   bootstrap: 5
+  math-rendering: mathjax
 
 reference:
 - title: Create a learner
