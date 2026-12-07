@@ -44,7 +44,8 @@
 #' needs no bootstrap or seed. It is `NA` when the top group has fewer than
 #' two treated or two control units. The interval is the estimate plus or
 #' minus z standard errors, where z is the normal quantile for `level` (1.96
-#' for 95%).
+#' for 95%). To compare two learners scored on the same units, use
+#' [compare_metrics()], whose paired standard errors are usually much smaller.
 #'
 #' @return For `uplift_at_k()`, a tibble with columns `.metric`, `.estimator`,
 #'   and `.estimate`, and one row (one per group for grouped data). With

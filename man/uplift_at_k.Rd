@@ -111,7 +111,8 @@ of a difference in two means within the top group, \code{sqrt(var(treated) / n_t
 needs no bootstrap or seed. It is \code{NA} when the top group has fewer than
 two treated or two control units. The interval is the estimate plus or
 minus z standard errors, where z is the normal quantile for \code{level} (1.96
-for 95\%).
+for 95\%). To compare two learners scored on the same units, use
+\code{\link[=compare_metrics]{compare_metrics()}}, whose paired standard errors are usually much smaller.
 }
 \examples{
 # A randomized email campaign: the email raises spending more for customers
