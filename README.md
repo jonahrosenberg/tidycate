@@ -69,6 +69,9 @@ unrelated to the meta-learner that blends models in
   like yardstick metrics and can add standard errors and confidence
   intervals, plus `qini_curve()` and the calibration table
   `cate_cal_table()`; `augment()` adds the estimated effects to the data
+- The R-loss, `r_loss()`, which also checks the size of the estimated
+  effects, and `compare_metrics()`, which compares models on the same
+  test set with paired standard errors
 - Plots, all ggplot objects: `autoplot()` for the Qini curve and the
   calibration table, plus `plot_effect_hist()`, `plot_effect_by()`,
   `plot_net_gain()`, and `plot_overlap()` (propensity overlap)

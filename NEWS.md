@@ -17,12 +17,28 @@
   the half-sample bootstrap (`times` half-samples, 200 by default), following
   Yadlowsky et al. (2025); uplift at k's comes from a formula.
 
+* New `r_loss()`, the R-loss of Nie and Wager (2021): a yardstick metric
+  that scores the size of the estimated effects as well as their order, using
+  each unit's predicted outcome from a model without the treatment
+  (`outcome_pred`) and the experiment's known `propensity`. Lower is better:
+  it ranks learners by the accuracy of their estimates without needing the
+  true effects.
+
+* New `compare_metrics()` compares models scored on the same test set with a
+  `baseline` model on the Qini coefficient, uplift at k, or the R-loss, and
+  returns each difference with a paired standard error and confidence
+  interval (half-samples shared by every model for the Qini coefficient and
+  uplift at k; a formula for the R-loss).
+
 * `qini_curve()` gains a `.std_error` column, the standard error of each
   point's gain. `qini_curve()` and `cate_cal_table()` now keep grouped data
   grouped, and `cate_cal_table()` returns a tibble of class `cate_cal_df`.
 
 * R- and DR-learner fits with a propensity workflow keep each unit's
   cross-fitted propensity, for `plot_overlap()`.
+
+* `vignette("tidycate")` now explains and demonstrates the standard errors,
+  the plots, the R-loss, and `compare_metrics()`.
 
 # tidycate 0.1.1
 

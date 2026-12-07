@@ -85,12 +85,17 @@
 #' of fitting the learner: a learner refit on new training data would rank
 #' units somewhat differently.
 #'
+#' To compare two learners scored on the same units, use [compare_metrics()]:
+#' their scores share the test set's noise, so the standard error of their
+#' difference is usually much smaller than either one's own.
+#'
 #' # Combining metrics
 #'
 #' `qini_coef()` and [uplift_at_k()] are yardstick metrics, so they can be
 #' combined with [yardstick::metric_set()], which passes `treatment`,
 #' `treated_level`, and `std_error` (and `level` and `times`) on to them.
 #' Other metrics in the same set, such as [yardstick::rmse()], ignore these.
+#' [r_loss()] can join them too.
 #'
 #' A group of grouped data that lacks treated or control units gets `NA`, with
 #' a warning.

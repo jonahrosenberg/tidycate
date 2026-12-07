@@ -124,7 +124,15 @@ Real data never reveals $\tau$, so estimates are checked on held-out customers f
 
 - **The calibration table** (`cate_cal_table()`) splits the customers into bins by $\hat\tau$ and compares each bin's mean estimate with its observed effect, $\bar Y_T - \bar Y_C$, whose standard error is $\sqrt{\hat\sigma_T^2 / n_T + \hat\sigma_C^2 / n_C}$ ($\hat\sigma^2$ is a group's outcome variance in the bin and $n$ its size). This checks the size of the estimates as well as their order.
 
-Each score comes from a finite test set, so it is noisy: even with thousands of test customers, the difference between two learners' scores can be smaller than the scores' own sampling error. With `std_error = TRUE`, `qini_coef()` and `uplift_at_k()` report a standard error and a 95% confidence interval, the estimate plus or minus 1.96 standard errors. Uplift at $k$'s standard error is that of a difference in two means, as in the calibration table. The Qini coefficient's comes from the half-sample bootstrap: $Q$ is recomputed on many random halves of the test set (200 by default), and the standard deviation of those values is its standard error. [Yadlowsky et al. (2025)](https://doi.org/10.1080/01621459.2024.2393466) show that $Q$ is approximately normal in large samples, which justifies the interval.
+- **The R-loss** (`r_loss()`) also checks the size of the estimates, with one number. It is the loss the R-learner minimizes, evaluated on the test customers:
+
+  $$\text{R-loss} = \frac{1}{n}\sum_i \Big[\big(Y_i - \hat m(X_i)\big) - (W_i - e)\,\hat\tau(X_i)\Big]^2,$$
+
+  where $e$ is the experiment's known propensity and $\hat m$ is an outcome model that leaves out the treatment, fit on the training data. In expectation, each customer's loss is $\big(m(X) - \hat m(X)\big)^2 + e(1 - e)\big(\hat\tau(X) - \tau(X)\big)^2$ plus the outcome's noise. Only the middle term depends on the learner, so with the same $\hat m$ for every learner, lower is better, and two learners' expected R-losses differ by $e(1 - e)$ times the difference in their squared PEHEs (defined below), without needing $\tau$. Its value alone means little, since most of it is noise; it is for comparing learners.
+
+Each score comes from a finite test set, so it is noisy: even with thousands of test customers, the difference between two learners' scores can be smaller than the scores' own sampling error. With `std_error = TRUE`, `qini_coef()`, `uplift_at_k()`, and `r_loss()` report a standard error and a 95% confidence interval, the estimate plus or minus 1.96 standard errors. Uplift at $k$'s standard error is that of a difference in two means, as in the calibration table, and the R-loss's is that of a mean. The Qini coefficient's comes from the half-sample bootstrap: $Q$ is recomputed on many random halves of the test set (200 by default), and the standard deviation of those values is its standard error. [Yadlowsky et al. (2025)](https://doi.org/10.1080/01621459.2024.2393466) show that $Q$ is approximately normal in large samples, which justifies the interval.
+
+Those standard errors describe one learner at a time. Two learners scored on the same test set share its noise: customers whose outcomes happen to flatter one learner's ranking tend to flatter a similar learner's too, so their scores move together. `compare_metrics()` reports each learner's score minus a baseline learner's, with a **paired** standard error that measures the noise of the difference itself. For the Qini coefficient and uplift at $k$, every learner is scored on the same random halves of the test set, and the standard error is the standard deviation of the differences. For the R-loss, it is the standard error of the mean of the customers' differences in loss. A paired standard error is usually much smaller than either learner's own.
 
 In a simulation, the true effects are known, so the estimates can be checked against them directly. The **PEHE** (precision in estimating heterogeneous effects) is the root mean squared error of the estimates,
 
@@ -297,6 +305,19 @@ r_fit_b
 
 ### Scores on the test sets
 
+The R-loss needs $\hat m$ for every test customer: predictions from an outcome model that leaves out the treatment, fit on the training data. A linear regression serves for the simple campaign; for the rich one, the first R-learner's boosted-tree workflow is refit on the whole training set. Each test set gets its predictions in a column, `m_hat`, which every learner shares:
+
+```{r}
+simple_m <- workflow(spend ~ recency + history + newbie, linear_reg()) |>
+  fit(data = simple_train)
+simple_test <- simple_test |>
+  mutate(m_hat = predict(simple_m, new_data = simple_test) |> pull(.pred))
+
+rich_m <- fit(outcome_a, data = rich_train)
+rich_test <- rich_test |>
+  mutate(m_hat = predict(rich_m, new_data = rich_test) |> pull(.pred))
+```
+
 `augment()` adds each fit's estimated effects (`.pred_cate`) to its test set. Stacking each learner's two fits, labeled by model and grouped, scores both at once. (ranger's predictions use random numbers, so set a seed first.)
 
 ```{r}
@@ -316,19 +337,35 @@ r_results <- bind_rows(
   group_by(model)
 ```
 
-`qini_coef()` and `uplift_at_k()` are yardstick metrics, so `metric_set()` combines them and passes the treatment column on, along with `std_error = TRUE` for standard errors and 95% confidence intervals. The Qini coefficient's standard error uses random half-samples, so set a seed first:
+`qini_coef()`, `uplift_at_k()`, and `r_loss()` are yardstick metrics, so `metric_set()` combines them and passes the treatment column on, along with the R-loss's `outcome_pred` and `propensity` and `std_error = TRUE` for standard errors and 95% confidence intervals. The propensity is the experiment's, 0.5, even for the second R-learner, which estimated its own. The Qini coefficient's standard error uses random half-samples, so set a seed first:
 
 ```{r}
-uplift_metrics <- metric_set(qini_coef, uplift_at_k)
+effect_metrics <- metric_set(qini_coef, uplift_at_k, r_loss)
 
 set.seed(5)
 s_results |>
-  uplift_metrics(truth = spend, estimate = .pred_cate, treatment = emailed,
-                 std_error = TRUE)
+  effect_metrics(truth = spend, estimate = .pred_cate, treatment = emailed,
+                 outcome_pred = m_hat, propensity = 0.5, std_error = TRUE)
 r_results |>
-  uplift_metrics(truth = spend, estimate = .pred_cate, treatment = emailed,
-                 std_error = TRUE)
+  effect_metrics(truth = spend, estimate = .pred_cate, treatment = emailed,
+                 outcome_pred = m_hat, propensity = 0.5, std_error = TRUE)
 ```
+
+Each learner's interval is wide, and the two learners' intervals overlap. To ask whether one learner beats the other, `compare_metrics()` scores each learner against a baseline with paired standard errors. The baselines here are the linear S-learner and the boosted trees and elastic net R-learner:
+
+```{r}
+set.seed(6)
+s_results |>
+  compare_metrics(truth = spend, estimate = .pred_cate, treatment = emailed,
+                  metrics = c("qini_coef", "uplift_at_k", "r_loss"),
+                  baseline = "lm", outcome_pred = m_hat, propensity = 0.5)
+r_results |>
+  compare_metrics(truth = spend, estimate = .pred_cate, treatment = emailed,
+                  metrics = c("qini_coef", "uplift_at_k", "r_loss"),
+                  baseline = "xgb_enet", outcome_pred = m_hat, propensity = 0.5)
+```
+
+For the Qini coefficient and uplift at $k$, a positive difference means the learner beat the baseline; for the R-loss, where lower is better, a negative one does. On the simple campaign, the random forest's Qini and uplift differences from the linear model are small, with intervals that include 0: the two rank customers about equally well. Its R-loss is clearly higher, though, with an interval well above 0, because its estimates are further from the true effects in size. On the rich campaign, the paired standard error of the Qini difference is a fraction of either learner's own, and both the Qini coefficient and the R-loss lean toward the boosted trees and elastic net combination, though neither interval quite excludes 0.
 
 `qini_curve()` returns one point per distinct estimate, each with the standard error of its gain:
 
@@ -395,4 +432,4 @@ r_results |>
 
 On the simple campaign, the linear model wins clearly on PEHE. That is what the data calls for: the true effect is a straight line in `recency`, and the outcome is linear in all three features, so `spend ~ (recency + history + newbie) * emailed` is exactly the right model, while the random forest has to approximate it from the data. On the rich campaign, the boosted trees and elastic net combination comes closer to the true effects than the MARS and boosted trees one.
 
-The Qini coefficients are much closer together than the PEHEs, and each pair's confidence intervals overlap almost entirely. They score only the order of the estimates, and even 10,000 test customers leave enough noise that small differences between them shouldn't be over-read. Trying other base models is a one-argument change; telling them apart reliably takes a large test set.
+The Qini coefficients are much closer together than the PEHEs, and each pair's confidence intervals overlap almost entirely. They score only the order of the estimates, and the random forest orders the simple campaign's customers almost as well as the linear model does; its errors are mostly in the size of the effects. The R-loss sees those errors: the gap between the two S-learners' R-losses is close to the $0.25\,(\text{PEHE}_\text{rf}^2 - \text{PEHE}_\text{lm}^2)$ that the theory predicts, and the paired comparison separates them clearly. The two R-learners are closer, and even 10,000 test customers leave the comparison just short of telling them apart. Trying other base models is a one-argument change; telling them apart reliably takes a large test set and paired comparisons.

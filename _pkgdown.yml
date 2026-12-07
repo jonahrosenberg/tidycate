@@ -27,10 +27,12 @@ reference:
   - predict.dr_learner_fit
   - augment.cate_fit
 - title: Evaluate the estimates
-  desc: Uplift metrics for held-out data from a randomized experiment.
+  desc: Metrics for held-out data from a randomized experiment, and paired comparisons of models.
   contents:
   - qini_coef
   - uplift_at_k
+  - r_loss
+  - compare_metrics
   - qini_curve
   - cate_cal_table
 - title: Plot the results

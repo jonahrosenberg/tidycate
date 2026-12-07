@@ -134,6 +134,10 @@ half-samples take under a second per group on 10,000 units.
 The interval covers the sampling noise of the units scored, not the noise
 of fitting the learner: a learner refit on new training data would rank
 units somewhat differently.
+
+To compare two learners scored on the same units, use \code{\link[=compare_metrics]{compare_metrics()}}:
+their scores share the test set's noise, so the standard error of their
+difference is usually much smaller than either one's own.
 }
 
 \section{Combining metrics}{
@@ -141,6 +145,7 @@ units somewhat differently.
 combined with \code{\link[yardstick:metric_set]{yardstick::metric_set()}}, which passes \code{treatment},
 \code{treated_level}, and \code{std_error} (and \code{level} and \code{times}) on to them.
 Other metrics in the same set, such as \code{\link[yardstick:rmse]{yardstick::rmse()}}, ignore these.
+\code{\link[=r_loss]{r_loss()}} can join them too.
 
 A group of grouped data that lacks treated or control units gets \code{NA}, with
 a warning.
