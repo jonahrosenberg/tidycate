@@ -53,8 +53,6 @@ unrelated to the meta-learner that blends models in
 
 ## Features
 
-Available now:
-
 - The S-, T-, and X-learners ([Künzel et al.,
   2019](https://doi.org/10.1073/pnas.1804597116)), `s_learner()`,
   `t_learner()`, and `x_learner()`, for numeric and binary outcomes,
@@ -68,17 +66,15 @@ Available now:
   group) and propensity model automatically
 - Uplift metrics for checking estimated effects on held-out data from a
   randomized experiment: `qini_coef()` and `uplift_at_k()`, which work
-  like yardstick metrics, plus `qini_curve()` and the calibration table
+  like yardstick metrics and can add standard errors and confidence
+  intervals, plus `qini_curve()` and the calibration table
   `cate_cal_table()`; `augment()` adds the estimated effects to the data
+- Plots, all ggplot objects: `autoplot()` for the Qini curve and the
+  calibration table, plus `plot_effect_hist()`, `plot_effect_by()`,
+  `plot_net_gain()`, and `plot_overlap()` (propensity overlap)
 - A short printed summary of each learner and fitted learner: its models
   and their formulas or recipes, and once fitted, the outcome, the
   treatment, and the training rows
-
-Planned:
-
-- Plots, such as the Qini curve
-- Diagnostics for propensity score overlap
-- Standard errors for the uplift metrics
 
 ## Installation
 

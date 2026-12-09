@@ -13,7 +13,7 @@ test_that("cate_cal_table() matches the table worked out by hand", {
     .observed      = c(2 - 4, 8 - 3),
     .std_error     = c(sqrt(2 / 2 + 2 / 2), sqrt(8 / 2 + 2 / 2))
   )
-  expect_equal(table, expected)
+  expect_equal(tibble::as_tibble(table), expected)
 })
 
 test_that("tied estimates stay in the same bin", {
@@ -60,4 +60,19 @@ test_that("`bins` is checked", {
     cate_cal_table(scored, truth = spend, estimate = .pred_cate, treatment = emailed,
                    bins = 2.5)
   })
+})
+
+test_that("cate_cal_table() has its own class and keeps grouped data grouped", {
+  table <- cate_cal_table(hand_scored(), truth = spend, estimate = .pred_cate,
+                          treatment = emailed, bins = 2)
+  expect_s3_class(table, c("cate_cal_df", "tbl_df"))
+
+  scored <- dplyr::bind_rows(
+    dplyr::mutate(hand_scored(), learner = "a"),
+    dplyr::mutate(hand_scored(), learner = "b", .pred_cate = rev(.pred_cate))
+  )
+  grouped <- cate_cal_table(dplyr::group_by(scored, learner), truth = spend,
+                            estimate = .pred_cate, treatment = emailed, bins = 2)
+  expect_s3_class(grouped, c("cate_cal_df", "grouped_df"))
+  expect_identical(dplyr::group_vars(grouped), "learner")
 })

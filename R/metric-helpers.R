@@ -143,6 +143,65 @@ check_k <- function(k, call = caller_env()) {
   }
 }
 
+# The standard-error arguments of qini_coef() and uplift_at_k(). `level`
+# and `times` are checked only when std_error = TRUE, since they're unused
+# otherwise; `times` is NULL for uplift_at_k(), which has no bootstrap.
+check_std_error_args <- function(std_error, level, times = NULL, call = caller_env()) {
+  if (!is_bool(std_error)) {
+    cli::cli_abort(
+      "{.arg std_error} must be {.code TRUE} or {.code FALSE}, not {.obj_type_friendly {std_error}}.",
+      call = call
+    )
+  }
+  if (!std_error) {
+    return(invisible())
+  }
+  if (!is.numeric(level) || length(level) != 1 || is.na(level) || level <= 0 || level >= 1) {
+    cli::cli_abort(
+      "{.arg level} must be a single number between 0 and 1, such as 0.95, not {.val {level}}.",
+      call = call
+    )
+  }
+  if (!is.null(times) &&
+      (!is.numeric(times) || length(times) != 1 || is.na(times) || times < 2 ||
+       times != round(times))) {
+    cli::cli_abort(
+      "{.arg times} must be a single whole number, at least 2, not {.val {times}}.",
+      call = call
+    )
+  }
+}
+
+# The vector versions return a single number, so they have no standard
+# errors. std_error would otherwise be swallowed by `...` without a word.
+check_no_std_error <- function(..., fn, call = caller_env()) {
+  if ("std_error" %in% names(list2(...))) {
+    cli::cli_abort(
+      c(
+        "{.fn {fn}_vec} returns a single number, so it has no standard error.",
+        "i" = "Use {.fn {fn}} with {.code std_error = TRUE}, which returns a tibble."
+      ),
+      call = call
+    )
+  }
+}
+
+# A metric's result for one group: the estimate, plus (with std_error = TRUE)
+# its standard error and a confidence interval, the estimate plus or minus z
+# standard errors. Unnamed in summarize(), so its columns are unpacked.
+metric_result <- function(estimate, std_error = NULL, level = 0.95) {
+  if (is.null(std_error)) {
+    return(tibble::tibble(.estimate = estimate))
+  }
+  z <- stats::qnorm((1 + level) / 2)
+  tibble::tibble(
+    .estimate  = estimate,
+    .std_error = std_error,
+    .lower     = estimate - z * std_error,
+    .upper     = estimate + z * std_error
+  )
+}
+
 check_bins <- function(bins, call = caller_env()) {
   if (!is.numeric(bins) || length(bins) != 1 || is.na(bins) || bins < 1 ||
       bins != round(bins)) {

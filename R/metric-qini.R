@@ -27,6 +27,13 @@
 #' @param na_rm If `TRUE` (default), rows with a missing value in any of the
 #'   three columns are dropped. If `FALSE`, missing values make the result `NA`.
 #' @param case_weights Not supported yet; must be `NULL`.
+#' @param std_error If `TRUE`, add the estimate's standard error and a
+#'   confidence interval. `FALSE` (default) returns the estimate alone.
+#' @param level The confidence interval's level, a number between 0 and 1
+#'   (default `0.95`). Used only with `std_error = TRUE`.
+#' @param times The number of bootstrap half-samples for the standard error, a
+#'   whole number, at least 2 (default `200`). Used only with `std_error =
+#'   TRUE`.
 #' @param ... Not currently used.
 #'
 #' @details
@@ -53,23 +60,45 @@
 #' in which every unit had the same chance of being treated (any chance,
 #' e.g., 50%). Score units the learner wasn't fit on, such as a test set.
 #'
+#' # Standard errors
+#'
 #' The coefficient is noisy: with a few hundred units, its sampling error can
 #' be larger than the differences between learners, and even a random ranking
-#' can score well. Standard errors aren't available yet; to see how much the
-#' coefficient varies, compute it on bootstrap samples of the test set (e.g.,
-#' with [rsample::bootstraps()]).
+#' can score well. With `std_error = TRUE`, the result adds the standard error
+#' (`.std_error`) and a confidence interval (`.lower`, `.upper`).
+#'
+#' The standard error comes from the half-sample bootstrap, following
+#' Yadlowsky et al. (2025), who show that the coefficient is approximately
+#' normal in large samples, and the grf package: `times` times, half of the
+#' units are drawn without replacement and the coefficient is computed on
+#' them. The standard error is the standard deviation of those values. (No
+#' correction for the half size is needed: a half-sample's coefficient varies
+#' around the full sample's by about as much as the full sample's varies
+#' around the truth.) The interval is the estimate plus or minus z standard
+#' errors, where z is the normal quantile for `level` (1.96 for 95%).
+#'
+#' The bootstrap draws R's random numbers, so call [set.seed()] right before
+#' `qini_coef()` to get the same standard error every time. The default 200
+#' half-samples take under a second per group on 10,000 units.
+#'
+#' The interval covers the sampling noise of the units scored, not the noise
+#' of fitting the learner: a learner refit on new training data would rank
+#' units somewhat differently.
+#'
+#' # Combining metrics
 #'
 #' `qini_coef()` and [uplift_at_k()] are yardstick metrics, so they can be
-#' combined with [yardstick::metric_set()], which passes `treatment` and
-#' `treated_level` on to them. Other metrics in the same set, such as
-#' [yardstick::rmse()], ignore the treatment.
+#' combined with [yardstick::metric_set()], which passes `treatment`,
+#' `treated_level`, and `std_error` (and `level` and `times`) on to them.
+#' Other metrics in the same set, such as [yardstick::rmse()], ignore these.
 #'
 #' A group of grouped data that lacks treated or control units gets `NA`, with
 #' a warning.
 #'
 #' @return For `qini_coef()`, a tibble with columns `.metric`, `.estimator`,
-#'   and `.estimate`, and one row (one per group for grouped data). For
-#'   `qini_coef_vec()`, a single number.
+#'   and `.estimate`, and one row (one per group for grouped data). With
+#'   `std_error = TRUE`, it also has `.std_error`, `.lower`, and `.upper`. For
+#'   `qini_coef_vec()`, a single number (it has no standard error).
 #'
 #' @references
 #' Gutierrez, P., & Gérardy, J.-Y. (2017). Causal inference and uplift
@@ -79,6 +108,11 @@
 #' Radcliffe, N. J., & Surry, P. D. (2011). *Real-world uplift modelling with
 #' significance-based uplift trees* (White paper TR-2011-1). Stochastic
 #' Solutions.
+#'
+#' Yadlowsky, S., Fleming, S., Shah, N., Brunskill, E., & Wager, S. (2025).
+#' Evaluating treatment prioritization rules via rank-weighted average
+#' treatment effects. *Journal of the American Statistical Association*,
+#' 120(549), 38-51. \doi{10.1080/01621459.2024.2393466}
 #'
 #' @family uplift metrics
 #' @examples
@@ -103,6 +137,12 @@
 #' qini_coef(scored, truth = spend, estimate = .pred_cate, treatment = emailed)
 #' uplift_at_k(scored, truth = spend, estimate = .pred_cate, treatment = emailed)
 #'
+#' # With standard errors and 95% confidence intervals (set a seed first,
+#' # since the Qini coefficient's comes from the bootstrap)
+#' set.seed(2)
+#' qini_coef(scored, truth = spend, estimate = .pred_cate, treatment = emailed,
+#'           std_error = TRUE)
+#'
 #' # Both metrics at once
 #' uplift_metrics <- yardstick::metric_set(qini_coef, uplift_at_k)
 #' uplift_metrics(scored, truth = spend, estimate = .pred_cate, treatment = emailed)
@@ -125,7 +165,9 @@ qini_coef <- yardstick::new_numeric_metric(
 #' @export
 qini_coef.data.frame <- function(data, truth, estimate, treatment, treated_level = NULL,
                                  event_level = "first", na_rm = TRUE,
-                                 case_weights = NULL, ...) {
+                                 case_weights = NULL, std_error = FALSE, level = 0.95,
+                                 times = 200, ...) {
+  check_std_error_args(std_error, level, times)
   prepared <- prepare_columns(data, {{ truth }}, {{ estimate }}, {{ treatment }},
                               treated_level, event_level, na_rm,
                               case_weights_given = !quo_is_null(enquo(case_weights)))
@@ -133,8 +175,9 @@ qini_coef.data.frame <- function(data, truth, estimate, treatment, treated_level
     data,
     .metric    = "qini_coef",
     .estimator = "standard",
-    .estimate  = qini_coef_value(
-      group_inputs(dplyr::pick(dplyr::all_of(prepared$columns)), prepared, na_rm)
+    qini_coef_result(
+      group_inputs(dplyr::pick(dplyr::all_of(prepared$columns)), prepared, na_rm),
+      std_error, level, times
     )
   )
 }
@@ -143,6 +186,7 @@ qini_coef.data.frame <- function(data, truth, estimate, treatment, treated_level
 #' @export
 qini_coef_vec <- function(truth, estimate, treatment, treated_level = NULL,
                           event_level = "first", na_rm = TRUE, case_weights = NULL, ...) {
+  check_no_std_error(..., fn = "qini_coef")
   checked <- check_vec_inputs(truth, estimate, treatment, treated_level, event_level,
                               na_rm, case_weights_given = !is.null(case_weights))
   qini_coef_value(convert_inputs(truth, estimate, treatment, checked, na_rm))
@@ -153,7 +197,7 @@ qini_coef_vec <- function(truth, estimate, treatment, treated_level = NULL,
 #' The Qini curve shows, for each share of units treated in order of their
 #' estimated effects (highest first), the estimated gain per unit on the whole
 #' list. The area between it and a random ranking's line is the Qini
-#' coefficient ([qini_coef()]).
+#' coefficient ([qini_coef()]). Plot it with [autoplot()][autoplot.qini_df()].
 #'
 #' @inheritParams qini_coef
 #' @param na_rm If `TRUE` (default), rows with a missing value in any of the
@@ -168,9 +212,15 @@ qini_coef_vec <- function(truth, estimate, treatment, treated_level = NULL,
 #' A random ranking's line is `.share` times the curve's last `.gain`, the
 #' overall difference in means.
 #'
+#' Each point's standard error is `.share` times that of the difference in
+#' means in its top group, `sqrt(var(treated) / n_treated + var(control) /
+#' n_control)`, as in [cate_cal_table()]. It holds for each point on its own:
+#' neighboring points share most of their units, so their errors move
+#' together.
+#'
 #' @return A tibble of class `qini_df`, with one row per point, from the start
-#'   of the curve to its end (for grouped data, the grouping columns come
-#'   first):
+#'   of the curve to its end. Grouped data stays grouped, with the grouping
+#'   columns first.
 #'   * `.threshold`: the lowest estimate in the top group (`Inf` at the start,
 #'     where no unit is treated).
 #'   * `.n_treated`, `.n_control`: the number of treated and control units in
@@ -179,6 +229,8 @@ qini_coef_vec <- function(truth, estimate, treatment, treated_level = NULL,
 #'   * `.gain`: the gain per unit on the whole list from treating the top group:
 #'     the difference between the treated and control units' mean outcomes in
 #'     the top group, times `.share`.
+#'   * `.std_error`: the standard error of `.gain` (0 at the start; `NA` while
+#'     the top group has fewer than two treated or two control units).
 #'
 #' @family uplift metrics
 #' @inherit qini_coef examples
@@ -200,24 +252,26 @@ qini_curve.data.frame <- function(data, truth, estimate, treatment, treated_leve
     data,
     qini_curve_rows(group_inputs(dplyr::pick(dplyr::all_of(prepared$columns)), prepared, na_rm))
   )
+  # reframe() drops the groups; put them back, so autoplot() can tell the
+  # groups (e.g., models) apart
+  curve <- dplyr::group_by(curve, dplyr::across(dplyr::all_of(dplyr::group_vars(data))))
   class(curve) <- c("qini_df", class(curve))
   curve
 }
 
 # The calculations -----------------------------------------------------------
 
-# Qini curve: one point per distinct estimate, from the highest down (tied
-# units enter together). For each top group, .gain = (treated mean - control
-# mean) x .share, the estimated gain per unit on the whole list from treating
-# that top group. Points where the top group lacks a treated or a control unit
-# are skipped. Starts at (0, 0), with .threshold = Inf (nobody treated);
-# otherwise .threshold is the lowest estimate in the top group.
-qini_curve_rows <- function(inputs) {
-  start <- tibble::tibble(.threshold = Inf, .n_treated = 0L, .n_control = 0L,
-                          .share = 0, .gain = 0)
-  if (is.null(inputs) || !has_both_groups(inputs, "The Qini curve")) {
-    return(start)
-  }
+# The Qini curve's points, as vectors: one per distinct estimate, from the
+# highest down (tied units enter together). For each top group, gain =
+# (treated mean - control mean) x share, the estimated gain per unit on the
+# whole list from treating that top group. Points where the top group lacks a
+# treated or a control unit are skipped. The start, (0, 0), isn't included.
+#
+# With std_error = TRUE, also each point's standard error: the share times
+# that of the difference in means. The variances come from running sums of
+# outcomes centered at their mean, which leaves them unchanged but keeps
+# precision for large outcomes.
+qini_points <- function(inputs, std_error = FALSE) {
   y <- inputs$y
   treated <- inputs$treated
 
@@ -231,15 +285,57 @@ qini_curve_rows <- function(inputs) {
   y_control <- cumsum(sum_by(y[!treated], index[!treated], n))
 
   share <- (n_treated + n_control) / length(y)
-  points <- tibble::tibble(
-    .threshold = thresholds,
-    .n_treated = n_treated,
-    .n_control = n_control,
-    .share     = share,
-    .gain      = (y_treated / n_treated - y_control / n_control) * share
+  keep <- n_treated > 0 & n_control > 0
+  points <- list(
+    threshold = thresholds[keep],
+    n_treated = n_treated[keep],
+    n_control = n_control[keep],
+    share     = share[keep],
+    gain      = ((y_treated / n_treated - y_control / n_control) * share)[keep]
   )
-  points <- points[n_treated > 0 & n_control > 0, ]
-  dplyr::bind_rows(start, points)
+  if (std_error) {
+    centered <- y - mean(y)
+    variance_treated <- running_variance(centered[treated], index[treated], n)
+    variance_control <- running_variance(centered[!treated], index[!treated], n)
+    points$std_error <- (share * sqrt(variance_treated / n_treated +
+                                        variance_control / n_control))[keep]
+  }
+  points
+}
+
+# The variance of the values in the first 1, 2, ... of `n` groups (`index`)
+# taken together, from running sums and sums of squares. NA until there are
+# two values; pmax() stops rounding from making a zero variance negative.
+running_variance <- function(x, index, n) {
+  count <- cumsum(tabulate(index, nbins = n))
+  total <- cumsum(sum_by(x, index, n))
+  total_sq <- cumsum(sum_by(x^2, index, n))
+  variance <- pmax((total_sq - total^2 / count) / (count - 1), 0)
+  variance[count < 2] <- NA
+  variance
+}
+
+# The Qini curve as a tibble, with the start (0, 0) first and .threshold = Inf
+# there (nobody treated); otherwise .threshold is the lowest estimate in the
+# top group
+qini_curve_rows <- function(inputs) {
+  start <- tibble::tibble(.threshold = Inf, .n_treated = 0L, .n_control = 0L,
+                          .share = 0, .gain = 0, .std_error = 0)
+  if (is.null(inputs) || !has_both_groups(inputs, "The Qini curve")) {
+    return(start)
+  }
+  points <- qini_points(inputs, std_error = TRUE)
+  dplyr::bind_rows(
+    start,
+    tibble::tibble(
+      .threshold = points$threshold,
+      .n_treated = points$n_treated,
+      .n_control = points$n_control,
+      .share     = points$share,
+      .gain      = points$gain,
+      .std_error = points$std_error
+    )
+  )
 }
 
 # Qini coefficient: the area between the curve and the random line (the
@@ -248,8 +344,46 @@ qini_coef_value <- function(inputs) {
   if (is.null(inputs) || !has_both_groups(inputs, "The Qini coefficient")) {
     return(NA_real_)
   }
-  curve <- qini_curve_rows(inputs)
-  share <- curve$.share
-  above_random <- curve$.gain - share * curve$.gain[nrow(curve)]
-  sum(diff(share) * (above_random[-1] + above_random[-nrow(curve)]) / 2)
+  qini_area(inputs)
+}
+
+qini_area <- function(inputs) {
+  points <- qini_points(inputs)
+  share <- c(0, points$share)
+  gain <- c(0, points$gain)
+  above_random <- gain - share * gain[length(gain)]
+  sum(diff(share) * (above_random[-1] + above_random[-length(gain)]) / 2)
+}
+
+# The Qini coefficient's standard error, from the half-sample bootstrap
+# (Yadlowsky et al., 2025; grf's default): `times` times, draw half of the
+# units without replacement and compute the coefficient on them. The standard
+# error is the standard deviation of those values. No correction for the half
+# size is needed: a half-sample's coefficient varies around the full sample's
+# by about as much as the full sample's varies around the truth (if one unit
+# adds variance s2, that's s2 * (2/n - 1/n) = s2 / n either way). A
+# half-sample without treated or control units (possible only with a handful
+# of units) has no coefficient, so it is skipped.
+qini_coef_std_error <- function(inputs, times) {
+  n <- length(inputs$y)
+  replicates <- vapply(seq_len(times), function(i) {
+    rows <- sample.int(n, floor(n / 2))
+    half <- list(y = inputs$y[rows], treated = inputs$treated[rows],
+                 estimate = inputs$estimate[rows])
+    if (!any(half$treated) || all(half$treated)) {
+      return(NA_real_)
+    }
+    qini_area(half)
+  }, numeric(1))
+  stats::sd(replicates, na.rm = TRUE)
+}
+
+# One group's result: the coefficient, plus its standard error and interval
+qini_coef_result <- function(inputs, std_error, level, times) {
+  estimate <- qini_coef_value(inputs)
+  if (!std_error) {
+    return(metric_result(estimate))
+  }
+  std_err <- if (is.na(estimate)) NA_real_ else qini_coef_std_error(inputs, times)
+  metric_result(estimate, std_err, level)
 }

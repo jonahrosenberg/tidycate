@@ -115,6 +115,14 @@ check_propensity_bounds <- function(propensity, call = caller_env()) {
   invisible(propensity)
 }
 
+# What the R- and DR-learners keep for plot_overlap(): each training unit's
+# cross-fitted propensity, next to its treatment as coded in `data`
+stored_propensities <- function(propensity, data, treatment) {
+  stored <- tibble::tibble(.propensity = propensity)
+  stored[[treatment]] <- data[[treatment]]
+  stored
+}
+
 # Each row's propensity: the known number, or the fitted workflow's predicted
 # probability of the treated value
 predict_propensity <- function(propensity, new_data, treated_value) {

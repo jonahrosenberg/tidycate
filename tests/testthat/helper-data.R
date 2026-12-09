@@ -65,3 +65,22 @@ unfittable_spec <- function() {
   parsnip::linear_reg() |>
     parsnip::set_engine("lm", model = stop("The model was fit."))
 }
+
+# Two rankings of the same 400 toy customers, grouped by model, for the plot
+# tests: "true" ranks them by their true effect, "noisy" by the true effect
+# plus noise. No model is fit, so the plots are quick and always the same.
+scored_models <- function() {
+  toy <- sim_toy_data()
+  set.seed(2)
+  noisy <- toy$tau + stats::rnorm(nrow(toy), sd = 3)
+  dplyr::bind_rows(
+    dplyr::mutate(toy, model = "true", .pred_cate = tau),
+    dplyr::mutate(toy, model = "noisy", .pred_cate = noisy)
+  ) |>
+    dplyr::group_by(model)
+}
+
+# The geoms of a plot's layers, in order (e.g., "GeomLine")
+layer_geoms <- function(plot) {
+  unname(vapply(plot$layers, function(layer) class(layer$geom)[1], character(1)))
+}

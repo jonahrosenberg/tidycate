@@ -18,6 +18,8 @@
 #'   `uplift_at_k_vec()`, a vector.
 #' @param k The share of units at the top of the ranking, a number above 0 and
 #'   at most 1 (default `0.3`, the top 30%).
+#' @param std_error If `TRUE`, add the estimate's standard error and a
+#'   confidence interval. `FALSE` (default) returns the estimate alone.
 #'
 #' @details
 #' The top group is the `ceiling(k * n)` units with the highest estimates,
@@ -35,9 +37,19 @@
 #' the top 30% of 500 units is only 150 units. It can be combined with
 #' [qini_coef()] in [yardstick::metric_set()]; `k` is then passed on to it too.
 #'
+#' With `std_error = TRUE`, the result adds the standard error (`.std_error`)
+#' and a confidence interval (`.lower`, `.upper`). The standard error is that
+#' of a difference in two means within the top group, `sqrt(var(treated) /
+#' n_treated + var(control) / n_control)`, as in [cate_cal_table()], so it
+#' needs no bootstrap or seed. It is `NA` when the top group has fewer than
+#' two treated or two control units. The interval is the estimate plus or
+#' minus z standard errors, where z is the normal quantile for `level` (1.96
+#' for 95%).
+#'
 #' @return For `uplift_at_k()`, a tibble with columns `.metric`, `.estimator`,
-#'   and `.estimate`, and one row (one per group for grouped data). For
-#'   `uplift_at_k_vec()`, a single number.
+#'   and `.estimate`, and one row (one per group for grouped data). With
+#'   `std_error = TRUE`, it also has `.std_error`, `.lower`, and `.upper`. For
+#'   `uplift_at_k_vec()`, a single number (it has no standard error).
 #'
 #' @family uplift metrics
 #' @inherit qini_coef examples
@@ -55,8 +67,10 @@ uplift_at_k <- yardstick::new_numeric_metric(
 #' @export
 uplift_at_k.data.frame <- function(data, truth, estimate, treatment, k = 0.3,
                                    treated_level = NULL, event_level = "first",
-                                   na_rm = TRUE, case_weights = NULL, ...) {
+                                   na_rm = TRUE, case_weights = NULL, std_error = FALSE,
+                                   level = 0.95, ...) {
   check_k(k)
+  check_std_error_args(std_error, level)
   prepared <- prepare_columns(data, {{ truth }}, {{ estimate }}, {{ treatment }},
                               treated_level, event_level, na_rm,
                               case_weights_given = !quo_is_null(enquo(case_weights)))
@@ -64,8 +78,9 @@ uplift_at_k.data.frame <- function(data, truth, estimate, treatment, k = 0.3,
     data,
     .metric    = "uplift_at_k",
     .estimator = "standard",
-    .estimate  = uplift_at_k_value(
-      group_inputs(dplyr::pick(dplyr::all_of(prepared$columns)), prepared, na_rm), k
+    uplift_at_k_result(
+      group_inputs(dplyr::pick(dplyr::all_of(prepared$columns)), prepared, na_rm),
+      k, std_error, level
     )
   )
 }
@@ -74,23 +89,20 @@ uplift_at_k.data.frame <- function(data, truth, estimate, treatment, k = 0.3,
 #' @export
 uplift_at_k_vec <- function(truth, estimate, treatment, k = 0.3, treated_level = NULL,
                             event_level = "first", na_rm = TRUE, case_weights = NULL, ...) {
+  check_no_std_error(..., fn = "uplift_at_k")
   check_k(k)
   checked <- check_vec_inputs(truth, estimate, treatment, treated_level, event_level,
                               na_rm, case_weights_given = !is.null(case_weights))
   uplift_at_k_value(convert_inputs(truth, estimate, treatment, checked, na_rm), k)
 }
 
-# Treated mean - control mean among the share k of units with the highest
-# estimates. Units tied with the last one in are included. The round() guards
-# against floating-point error (e.g., 0.7 * 10 can come out a hair above 7,
-# which ceiling() would turn into 8).
+# Treated mean - control mean in the top group (top_group(), below): the
+# share k of units with the highest estimates, plus ties
 uplift_at_k_value <- function(inputs, k) {
   if (is.null(inputs) || !has_both_groups(inputs, "Uplift at k")) {
     return(NA_real_)
   }
-  n_top <- max(1, ceiling(round(k * length(inputs$estimate), 10)))
-  cutoff <- sort(inputs$estimate, decreasing = TRUE)[n_top]
-  top <- inputs$estimate >= cutoff
+  top <- top_group(inputs$estimate, k)
   missing_group <- c(treated = !any(top & inputs$treated),
                      control = !any(top & !inputs$treated))
   if (any(missing_group)) {
@@ -102,4 +114,35 @@ uplift_at_k_value <- function(inputs, k) {
     return(NA_real_)
   }
   mean(inputs$y[top & inputs$treated]) - mean(inputs$y[top & !inputs$treated])
+}
+
+# The top group: the share k of units with the highest estimates, plus any
+# units tied with the last one in. The round() guards against floating-point
+# error (e.g., 0.7 * 10 can come out a hair above 7, which ceiling() would
+# turn into 8).
+top_group <- function(estimate, k) {
+  n_top <- max(1, ceiling(round(k * length(estimate), 10)))
+  estimate >= sort(estimate, decreasing = TRUE)[n_top]
+}
+
+# The standard error of uplift at k: that of a difference in two means within
+# the top group. NA when either group there has fewer than two units.
+uplift_at_k_std_error <- function(inputs, k) {
+  top <- top_group(inputs$estimate, k)
+  y_treated <- inputs$y[top & inputs$treated]
+  y_control <- inputs$y[top & !inputs$treated]
+  if (length(y_treated) < 2 || length(y_control) < 2) {
+    return(NA_real_)
+  }
+  sqrt(stats::var(y_treated) / length(y_treated) + stats::var(y_control) / length(y_control))
+}
+
+# One group's result: uplift at k, plus its standard error and interval
+uplift_at_k_result <- function(inputs, k, std_error, level) {
+  estimate <- uplift_at_k_value(inputs, k)
+  if (!std_error) {
+    return(metric_result(estimate))
+  }
+  std_err <- if (is.na(estimate)) NA_real_ else uplift_at_k_std_error(inputs, k)
+  metric_result(estimate, std_err, level)
 }

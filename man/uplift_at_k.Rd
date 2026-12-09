@@ -18,6 +18,8 @@ uplift_at_k(data, ...)
   event_level = "first",
   na_rm = TRUE,
   case_weights = NULL,
+  std_error = FALSE,
+  level = 0.95,
   ...
 )
 
@@ -66,11 +68,18 @@ event. Ignored for numeric outcomes.}
 three columns are dropped. If \code{FALSE}, missing values make the result \code{NA}.}
 
 \item{case_weights}{Not supported yet; must be \code{NULL}.}
+
+\item{std_error}{If \code{TRUE}, add the estimate's standard error and a
+confidence interval. \code{FALSE} (default) returns the estimate alone.}
+
+\item{level}{The confidence interval's level, a number between 0 and 1
+(default \code{0.95}). Used only with \code{std_error = TRUE}.}
 }
 \value{
 For \code{uplift_at_k()}, a tibble with columns \code{.metric}, \code{.estimator},
-and \code{.estimate}, and one row (one per group for grouped data). For
-\code{uplift_at_k_vec()}, a single number.
+and \code{.estimate}, and one row (one per group for grouped data). With
+\code{std_error = TRUE}, it also has \code{.std_error}, \code{.lower}, and \code{.upper}. For
+\code{uplift_at_k_vec()}, a single number (it has no standard error).
 }
 \description{
 Uplift at k is the observed effect among the units with the highest
@@ -95,6 +104,14 @@ experiment in which every unit had the same chance of being treated, scored
 on units the learner wasn't fit on) and is just as noisy on small test sets:
 the top 30\% of 500 units is only 150 units. It can be combined with
 \code{\link[=qini_coef]{qini_coef()}} in \code{\link[yardstick:metric_set]{yardstick::metric_set()}}; \code{k} is then passed on to it too.
+
+With \code{std_error = TRUE}, the result adds the standard error (\code{.std_error})
+and a confidence interval (\code{.lower}, \code{.upper}). The standard error is that
+of a difference in two means within the top group, \code{sqrt(var(treated) / n_treated + var(control) / n_control)}, as in \code{\link[=cate_cal_table]{cate_cal_table()}}, so it
+needs no bootstrap or seed. It is \code{NA} when the top group has fewer than
+two treated or two control units. The interval is the estimate plus or
+minus z standard errors, where z is the normal quantile for \code{level} (1.96
+for 95\%).
 }
 \examples{
 # A randomized email campaign: the email raises spending more for customers
@@ -117,6 +134,12 @@ scored <- augment(fitted, new_data = test)
 
 qini_coef(scored, truth = spend, estimate = .pred_cate, treatment = emailed)
 uplift_at_k(scored, truth = spend, estimate = .pred_cate, treatment = emailed)
+
+# With standard errors and 95\% confidence intervals (set a seed first,
+# since the Qini coefficient's comes from the bootstrap)
+set.seed(2)
+qini_coef(scored, truth = spend, estimate = .pred_cate, treatment = emailed,
+          std_error = TRUE)
 
 # Both metrics at once
 uplift_metrics <- yardstick::metric_set(qini_coef, uplift_at_k)

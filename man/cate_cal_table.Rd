@@ -55,8 +55,8 @@ three columns are dropped. If \code{FALSE}, missing values are an error.}
 \item{case_weights}{Not supported yet; must be \code{NULL}.}
 }
 \value{
-A tibble with one row per bin (for grouped data, the grouping
-columns come first):
+A tibble of class \code{cate_cal_df}, with one row per bin. Grouped data
+stays grouped, with the grouping columns first.
 \itemize{
 \item \code{.bin}: the bin number, from 1 (smallest estimates) up.
 \item \code{.n_treated}, \code{.n_control}: the number of treated and control units in
@@ -74,7 +74,8 @@ outcomes of its treated and control units. If the estimates are well
 calibrated, the two are close in every bin. The Qini coefficient
 (\code{\link[=qini_coef]{qini_coef()}}) only checks the order of the estimates; this table also
 checks their size, which matters when a decision depends on how large an
-effect is (e.g., whether it is worth the cost of treating).
+effect is (e.g., whether it is worth the cost of treating). Plot it with
+\link[=autoplot.cate_cal_df]{autoplot()}.
 }
 \details{
 Units are split into \code{bins} bins of equal size by their estimate, as
@@ -114,6 +115,12 @@ scored <- augment(fitted, new_data = test)
 
 qini_coef(scored, truth = spend, estimate = .pred_cate, treatment = emailed)
 uplift_at_k(scored, truth = spend, estimate = .pred_cate, treatment = emailed)
+
+# With standard errors and 95\% confidence intervals (set a seed first,
+# since the Qini coefficient's comes from the bootstrap)
+set.seed(2)
+qini_coef(scored, truth = spend, estimate = .pred_cate, treatment = emailed,
+          std_error = TRUE)
 
 # Both metrics at once
 uplift_metrics <- yardstick::metric_set(qini_coef, uplift_at_k)

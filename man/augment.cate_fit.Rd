@@ -47,6 +47,12 @@ scored <- augment(fitted, new_data = test)
 qini_coef(scored, truth = spend, estimate = .pred_cate, treatment = emailed)
 uplift_at_k(scored, truth = spend, estimate = .pred_cate, treatment = emailed)
 
+# With standard errors and 95\% confidence intervals (set a seed first,
+# since the Qini coefficient's comes from the bootstrap)
+set.seed(2)
+qini_coef(scored, truth = spend, estimate = .pred_cate, treatment = emailed,
+          std_error = TRUE)
+
 # Both metrics at once
 uplift_metrics <- yardstick::metric_set(qini_coef, uplift_at_k)
 uplift_metrics(scored, truth = spend, estimate = .pred_cate, treatment = emailed)

@@ -103,7 +103,7 @@ test_that("grouped data gives one result per group", {
 
   expect_equal(grouped$qini, separately$qini)
   expect_equal(grouped$uplift, separately$uplift)
-  expect_equal(grouped$table, separately$table)
+  expect_equal(tibble::as_tibble(grouped$table), tibble::as_tibble(separately$table))
   expect_equal(tibble::as_tibble(grouped$curve), tibble::as_tibble(separately$curve))
 })
 

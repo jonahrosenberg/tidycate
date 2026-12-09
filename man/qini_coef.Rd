@@ -17,6 +17,9 @@ qini_coef(data, ...)
   event_level = "first",
   na_rm = TRUE,
   case_weights = NULL,
+  std_error = FALSE,
+  level = 0.95,
+  times = 200,
   ...
 )
 
@@ -61,11 +64,21 @@ event. Ignored for numeric outcomes.}
 three columns are dropped. If \code{FALSE}, missing values make the result \code{NA}.}
 
 \item{case_weights}{Not supported yet; must be \code{NULL}.}
+
+\item{std_error}{If \code{TRUE}, add the estimate's standard error and a
+confidence interval. \code{FALSE} (default) returns the estimate alone.}
+
+\item{level}{The confidence interval's level, a number between 0 and 1
+(default \code{0.95}). Used only with \code{std_error = TRUE}.}
+
+\item{times}{The number of bootstrap half-samples for the standard error, a
+whole number, at least 2 (default \code{200}). Used only with \code{std_error = TRUE}.}
 }
 \value{
 For \code{qini_coef()}, a tibble with columns \code{.metric}, \code{.estimator},
-and \code{.estimate}, and one row (one per group for grouped data). For
-\code{qini_coef_vec()}, a single number.
+and \code{.estimate}, and one row (one per group for grouped data). With
+\code{std_error = TRUE}, it also has \code{.std_error}, \code{.lower}, and \code{.upper}. For
+\code{qini_coef_vec()}, a single number (it has no standard error).
 }
 \description{
 The Qini coefficient measures how well estimated effects rank units: do the
@@ -97,21 +110,42 @@ The observed outcomes only reveal effects when the treatment was assigned
 at random: the Qini coefficient assumes a completely randomized experiment
 in which every unit had the same chance of being treated (any chance,
 e.g., 50\%). Score units the learner wasn't fit on, such as a test set.
-
+}
+\section{Standard errors}{
 The coefficient is noisy: with a few hundred units, its sampling error can
 be larger than the differences between learners, and even a random ranking
-can score well. Standard errors aren't available yet; to see how much the
-coefficient varies, compute it on bootstrap samples of the test set (e.g.,
-with \code{\link[rsample:bootstraps]{rsample::bootstraps()}}).
+can score well. With \code{std_error = TRUE}, the result adds the standard error
+(\code{.std_error}) and a confidence interval (\code{.lower}, \code{.upper}).
 
+The standard error comes from the half-sample bootstrap, following
+Yadlowsky et al. (2025), who show that the coefficient is approximately
+normal in large samples, and the grf package: \code{times} times, half of the
+units are drawn without replacement and the coefficient is computed on
+them. The standard error is the standard deviation of those values. (No
+correction for the half size is needed: a half-sample's coefficient varies
+around the full sample's by about as much as the full sample's varies
+around the truth.) The interval is the estimate plus or minus z standard
+errors, where z is the normal quantile for \code{level} (1.96 for 95\%).
+
+The bootstrap draws R's random numbers, so call \code{\link[=set.seed]{set.seed()}} right before
+\code{qini_coef()} to get the same standard error every time. The default 200
+half-samples take under a second per group on 10,000 units.
+
+The interval covers the sampling noise of the units scored, not the noise
+of fitting the learner: a learner refit on new training data would rank
+units somewhat differently.
+}
+
+\section{Combining metrics}{
 \code{qini_coef()} and \code{\link[=uplift_at_k]{uplift_at_k()}} are yardstick metrics, so they can be
-combined with \code{\link[yardstick:metric_set]{yardstick::metric_set()}}, which passes \code{treatment} and
-\code{treated_level} on to them. Other metrics in the same set, such as
-\code{\link[yardstick:rmse]{yardstick::rmse()}}, ignore the treatment.
+combined with \code{\link[yardstick:metric_set]{yardstick::metric_set()}}, which passes \code{treatment},
+\code{treated_level}, and \code{std_error} (and \code{level} and \code{times}) on to them.
+Other metrics in the same set, such as \code{\link[yardstick:rmse]{yardstick::rmse()}}, ignore these.
 
 A group of grouped data that lacks treated or control units gets \code{NA}, with
 a warning.
 }
+
 \examples{
 # A randomized email campaign: the email raises spending more for customers
 # who bought recently
@@ -134,6 +168,12 @@ scored <- augment(fitted, new_data = test)
 qini_coef(scored, truth = spend, estimate = .pred_cate, treatment = emailed)
 uplift_at_k(scored, truth = spend, estimate = .pred_cate, treatment = emailed)
 
+# With standard errors and 95\% confidence intervals (set a seed first,
+# since the Qini coefficient's comes from the bootstrap)
+set.seed(2)
+qini_coef(scored, truth = spend, estimate = .pred_cate, treatment = emailed,
+          std_error = TRUE)
+
 # Both metrics at once
 uplift_metrics <- yardstick::metric_set(qini_coef, uplift_at_k)
 uplift_metrics(scored, truth = spend, estimate = .pred_cate, treatment = emailed)
@@ -151,6 +191,11 @@ Research}, 67, 1-13. \url{https://proceedings.mlr.press/v67/gutierrez17a.html}
 Radcliffe, N. J., & Surry, P. D. (2011). \emph{Real-world uplift modelling with
 significance-based uplift trees} (White paper TR-2011-1). Stochastic
 Solutions.
+
+Yadlowsky, S., Fleming, S., Shah, N., Brunskill, E., & Wager, S. (2025).
+Evaluating treatment prioritization rules via rank-weighted average
+treatment effects. \emph{Journal of the American Statistical Association},
+120(549), 38-51. \doi{10.1080/01621459.2024.2393466}
 }
 \seealso{
 Other uplift metrics:

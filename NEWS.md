@@ -1,3 +1,29 @@
+# tidycate (development version)
+
+* New plots, all ggplot objects that can be changed with ggplot code, with one
+  line per model for data grouped by model. `autoplot()` draws the Qini curve
+  from `qini_curve()` (the gain or the average effect in the top group, with
+  optional n-tile points, 95% error bars, a random-ranking line, a marked
+  share, and a range of shares) and the calibration table from
+  `cate_cal_table()` (with error bars and two reference lines).
+  `plot_effect_hist()` and `plot_effect_by()` show the estimated effects'
+  spread and how they change with one feature, `plot_net_gain()` subtracts a
+  cost per treated unit from the Qini curve, and `plot_overlap()` shows the
+  estimated propensities by treatment group.
+
+* `qini_coef()` and `uplift_at_k()` gain `std_error`, which adds a standard
+  error and a confidence interval (`.std_error`, `.lower`, `.upper`; `level`
+  sets the interval's level). The Qini coefficient's standard error comes from
+  the half-sample bootstrap (`times` half-samples, 200 by default), following
+  Yadlowsky et al. (2025); uplift at k's comes from a formula.
+
+* `qini_curve()` gains a `.std_error` column, the standard error of each
+  point's gain. `qini_curve()` and `cate_cal_table()` now keep grouped data
+  grouped, and `cate_cal_table()` returns a tibble of class `cate_cal_df`.
+
+* R- and DR-learner fits with a propensity workflow keep each unit's
+  cross-fitted propensity, for `plot_overlap()`.
+
 # tidycate 0.1.1
 
 * New vignette, `vignette("tidycate")`: an introduction to the ideas behind

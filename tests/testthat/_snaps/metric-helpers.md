@@ -25,7 +25,7 @@
     Condition
       Warning:
       There was 1 warning in `dplyr::summarize()`.
-      i In argument: `.estimate = qini_coef_value(...)`.
+      i In argument: `qini_coef_result(...)`.
       i In group 2: `learner = "b"`.
       Caused by warning:
       ! The Qini coefficient needs both treated and control units, so it is NA.
