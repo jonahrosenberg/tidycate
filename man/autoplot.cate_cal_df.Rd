@@ -4,13 +4,24 @@
 \alias{autoplot.cate_cal_df}
 \title{Plot the calibration table}
 \usage{
-\method{autoplot}{cate_cal_df}(object, std_error = TRUE, diagonal = TRUE, overall = TRUE, ...)
+\method{autoplot}{cate_cal_df}(
+  object,
+  std_error = TRUE,
+  band = FALSE,
+  diagonal = TRUE,
+  overall = TRUE,
+  ...
+)
 }
 \arguments{
 \item{object}{A calibration table from \code{\link[=cate_cal_table]{cate_cal_table()}}.}
 
 \item{std_error}{If \code{TRUE} (default), add 95\% error bars (1.96 standard
 errors) to the observed effects.}
+
+\item{band}{If \code{TRUE}, add a shaded 95\% band (1.96 standard errors) around
+the observed effects, joining the bins. Default \code{FALSE}. It can be drawn
+with or without the error bars.}
 
 \item{diagonal}{If \code{TRUE} (default), add the dashed 45-degree line, where
 the observed effect equals the estimate (perfect calibration).}
@@ -31,12 +42,22 @@ lowest bin to the highest. Well-calibrated estimates fall along the dashed
 45-degree line. With data grouped by model, each model gets its own line.
 }
 \details{
+Both axes are effects in the outcome's units, so the plot gives them equal
+scales and the same limits (with \code{\link[ggplot2:coord_equal]{ggplot2::coord_equal()}}), wide enough
+for the error bars or the band. The 45-degree line then sits at 45
+degrees, and estimates that are too spread out, or not spread out enough,
+show as a line flatter or steeper than it.
+
 Bins whose observed effect is \code{NA} (no treated or no control units) are
-left out. The overall effect is the bins' observed effects averaged by bin
-size, which is close to the overall difference in means but not identical.
+left out. Bins whose standard error is \code{NA} (a group with a single unit)
+get no error bar and are left out of the band. The overall effect is the
+bins' observed effects averaged by bin size, which is close to the overall
+difference in means but not identical.
 
 The plot is a ggplot object, so it can be changed with ggplot code; see
-\code{\link[=autoplot.qini_df]{autoplot.qini_df()}} for restyling several models.
+\code{\link[=autoplot.qini_df]{autoplot.qini_df()}} for restyling several models. Adding another
+coordinate system, such as \code{+ ggplot2::coord_cartesian()}, replaces the
+equal scales.
 }
 \examples{
 set.seed(1)
@@ -56,6 +77,9 @@ table <- augment(fitted, new_data = test) |>
                  bins = 5)
 
 autoplot(table)
+
+# A shaded band instead of the error bars
+autoplot(table, std_error = FALSE, band = TRUE)
 
 # Without the error bars and the reference lines
 autoplot(table, std_error = FALSE, diagonal = FALSE, overall = FALSE)

@@ -375,15 +375,17 @@ s_curve <- s_results |>
 s_curve
 ```
 
-With thousands of points, the curve is easier to read as a plot. `autoplot()` draws each model's curve next to the dashed line of a random ranking. Here, `points = TRUE` adds 95% error bars at every tenth of the list, and `k = 0.3` marks the top 30%, the group `uplift_at_k()` scores:
+With thousands of points, the curve is easier to read as a plot. `autoplot()` draws each model's curve next to the dashed line of a random ranking. For the S-learners, `points = TRUE` adds 95% error bars at every tenth of the list, and `k = 0.3` marks the top 30%, the group `uplift_at_k()` scores. For the R-learners, `band = TRUE` shades the same 95% interval at every point of the curve instead:
 
 ```{r}
 autoplot(s_curve, points = TRUE, k = 0.3)
 
 r_curve <- r_results |>
   qini_curve(truth = spend, estimate = .pred_cate, treatment = emailed)
-autoplot(r_curve, points = TRUE, k = 0.3)
+autoplot(r_curve, band = TRUE, k = 0.3)
 ```
+
+The two R-learners' bands overlap almost everywhere. As with the intervals above, that doesn't mean the two rank equally well: each band shows one model's own uncertainty, and the paired comparison is the one that compares them.
 
 The calibration tables compare each bin's mean estimate with its observed effect, and `autoplot()` draws them against the 45-degree line of perfect calibration and the dotted line of the overall effect:
 

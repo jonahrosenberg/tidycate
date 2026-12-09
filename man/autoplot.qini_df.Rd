@@ -9,6 +9,7 @@
   type = c("qini", "average"),
   ntiles = NULL,
   points = FALSE,
+  band = FALSE,
   random = TRUE,
   k = NULL,
   shares = c(0, 1),
@@ -31,6 +32,11 @@ points at every \code{1 / ntiles} of the units only, e.g. \code{10} for every 10
 \item{points}{If \code{TRUE}, add dots with 95\% error bars (1.96 standard
 errors) at every \code{1 / ntiles} of the units (every 10\% when \code{ntiles} is
 \code{NULL}). Default \code{FALSE}.}
+
+\item{band}{If \code{TRUE}, add a shaded 95\% band (1.96 standard errors) around
+the line, through the same points as the line: every point, or the
+n-tile points with \code{ntiles}. Default \code{FALSE}. It can be drawn with or
+without \code{points}.}
 
 \item{random}{If \code{TRUE} (default), add the dashed line a random ranking
 would give: for \code{"qini"}, a straight line to the curve's end; for
@@ -64,15 +70,28 @@ especially near the start, where the top group holds only a few units. The
 error bars (\code{points = TRUE}) show each point's 95\% confidence interval from
 its standard error (\code{.std_error} in \code{\link[=qini_curve]{qini_curve()}}).
 
+The band (\code{band = TRUE}) joins those intervals at every point of the line,
+so it is as smooth as the line. It is pointwise: at each share, its
+interval covers the true gain 95\% of the time, but the whole true curve
+can still stray outside the band somewhere. Points without a standard
+error (near the start, where one group has a single unit) are left out of
+the band.
+
+Each model's error bars and band show its own uncertainty, and much of it
+comes from the test set, which every model scored on it shares. So
+overlapping bands don't mean two models rank units equally well; use
+\code{\link[=compare_metrics]{compare_metrics()}} to compare them.
+
 With \code{type = "average"}, the first points are each an average over a
 handful of units, so the line swings widely there and the rest of the
 curve gets squeezed. We recommend starting it at the top 1\%, with \code{shares = c(0.01, 1)}, or drawing it through n-tiles (e.g., \code{ntiles = 10}).
 
 The plot is a ggplot object, so it can be changed with ggplot code. With
-several models, the model is mapped to color for the whole plot, so, for
-example, \code{+ ggplot2::aes(linetype = model, colour = NULL)} draws the models
-with line types instead of colors, and \code{+ ggplot2::scale_colour_manual()}
-picks the colors.
+several models, the model is mapped to color (and, with \code{band = TRUE}, to
+the band's fill) for the whole plot, so, for example, \code{+ ggplot2::aes(linetype = model, colour = NULL)} draws the models with line
+types instead of colors, and \code{+ ggplot2::scale_colour_manual()} picks the
+colors (add \code{aesthetics = c("colour", "fill")} to color the bands to
+match).
 }
 \examples{
 set.seed(1)
@@ -94,6 +113,9 @@ autoplot(curve)
 
 # Dots with error bars at every 10\%, and a marker at the top 30\%
 autoplot(curve, points = TRUE, k = 0.3)
+
+# A shaded 95\% band around the whole curve
+autoplot(curve, band = TRUE)
 
 # The average effect in the top group, from the top 1\% on
 autoplot(curve, type = "average", shares = c(0.01, 1))

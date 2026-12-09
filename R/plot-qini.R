@@ -17,6 +17,10 @@
 #' @param points If `TRUE`, add dots with 95% error bars (1.96 standard
 #'   errors) at every `1 / ntiles` of the units (every 10% when `ntiles` is
 #'   `NULL`). Default `FALSE`.
+#' @param band If `TRUE`, add a shaded 95% band (1.96 standard errors) around
+#'   the line, through the same points as the line: every point, or the
+#'   n-tile points with `ntiles`. Default `FALSE`. It can be drawn with or
+#'   without `points`.
 #' @param random If `TRUE` (default), add the dashed line a random ranking
 #'   would give: for `"qini"`, a straight line to the curve's end; for
 #'   `"average"`, a flat line at the overall effect.
@@ -37,16 +41,30 @@
 #' error bars (`points = TRUE`) show each point's 95% confidence interval from
 #' its standard error (`.std_error` in [qini_curve()]).
 #'
+#' The band (`band = TRUE`) joins those intervals at every point of the line,
+#' so it is as smooth as the line. It is pointwise: at each share, its
+#' interval covers the true gain 95% of the time, but the whole true curve
+#' can still stray outside the band somewhere. Points without a standard
+#' error (near the start, where one group has a single unit) are left out of
+#' the band.
+#'
+#' Each model's error bars and band show its own uncertainty, and much of it
+#' comes from the test set, which every model scored on it shares. So
+#' overlapping bands don't mean two models rank units equally well; use
+#' [compare_metrics()] to compare them.
+#'
 #' With `type = "average"`, the first points are each an average over a
 #' handful of units, so the line swings widely there and the rest of the
 #' curve gets squeezed. We recommend starting it at the top 1%, with `shares =
 #' c(0.01, 1)`, or drawing it through n-tiles (e.g., `ntiles = 10`).
 #'
 #' The plot is a ggplot object, so it can be changed with ggplot code. With
-#' several models, the model is mapped to color for the whole plot, so, for
-#' example, `+ ggplot2::aes(linetype = model, colour = NULL)` draws the models
-#' with line types instead of colors, and `+ ggplot2::scale_colour_manual()`
-#' picks the colors.
+#' several models, the model is mapped to color (and, with `band = TRUE`, to
+#' the band's fill) for the whole plot, so, for example, `+
+#' ggplot2::aes(linetype = model, colour = NULL)` draws the models with line
+#' types instead of colors, and `+ ggplot2::scale_colour_manual()` picks the
+#' colors (add `aesthetics = c("colour", "fill")` to color the bands to
+#' match).
 #'
 #' @return A ggplot object.
 #'
@@ -73,18 +91,22 @@
 #' # Dots with error bars at every 10%, and a marker at the top 30%
 #' autoplot(curve, points = TRUE, k = 0.3)
 #'
+#' # A shaded 95% band around the whole curve
+#' autoplot(curve, band = TRUE)
+#'
 #' # The average effect in the top group, from the top 1% on
 #' autoplot(curve, type = "average", shares = c(0.01, 1))
 #' @export
 autoplot.qini_df <- function(object, type = c("qini", "average"), ntiles = NULL,
-                             points = FALSE, random = TRUE, k = NULL,
-                             shares = c(0, 1), ...) {
+                             points = FALSE, band = FALSE, random = TRUE,
+                             k = NULL, shares = c(0, 1), ...) {
   check_dots_empty()
   type <- arg_match(type)
   if (!is.null(ntiles) && !(is_scalar_integerish(ntiles) && ntiles >= 1)) {
     cli::cli_abort("{.arg ntiles} must be {.code NULL} or a whole number, at least 1.")
   }
   check_flag(points, "points")
+  check_flag(band, "band")
   check_flag(random, "random")
   if (!is.null(k) && !(is_scalar_double(k) && !is.na(k) && k > 0 && k <= 1)) {
     cli::cli_abort("{.arg k} must be {.code NULL} or a number above 0 and at most 1.")
@@ -123,8 +145,9 @@ autoplot.qini_df <- function(object, type = c("qini", "average"), ntiles = NULL,
   }
 
   line_data <- if (is.null(ntiles)) curve else ntile_points(curve, ntiles, model$name)
-  plot <- ggplot2::ggplot(in_range(as_plotted(line_data)),
-                          plot_mapping(".share", ".y", model$name))
+  line_data <- in_range(as_plotted(line_data))
+  plot <- ggplot2::ggplot(line_data,
+                          plot_mapping(".share", ".y", model$name, fill = band))
 
   if (random) {
     random_data <- by_model(curve, model$name, function(points) {
@@ -139,6 +162,10 @@ autoplot.qini_df <- function(object, type = c("qini", "average"), ntiles = NULL,
                          inherit.aes = FALSE, linetype = "dashed", colour = "grey50")
   }
 
+  # The band goes under the line, through the same points
+  if (band) {
+    plot <- plot + band_layer(line_data)
+  }
   plot <- plot + ggplot2::geom_line()
 
   if (points) {
@@ -170,12 +197,16 @@ autoplot.qini_df <- function(object, type = c("qini", "average"), ntiles = NULL,
     k_data$.marker <- paste0("Top ", format(100 * k), "%")
     plot <- plot +
       ggplot2::geom_vline(xintercept = k, linetype = "dotted") +
+      # The diamonds belong in the shape legend only, not in each model's key
       ggplot2::geom_point(data = k_data, mapping = ggplot2::aes(shape = .data$.marker),
-                          size = 4) +
+                          size = 4,
+                          show.legend = c(shape = TRUE, colour = FALSE, fill = FALSE)) +
       ggplot2::scale_shape_manual(values = 18, name = NULL) +
       # A fixed order (models first), since ggplot2 otherwise orders legends
-      # by an internal rule that can change between sessions
+      # by an internal rule that can change between sessions. Colour and fill
+      # need the same order, or a band's fill gets a second model legend
       ggplot2::guides(colour = ggplot2::guide_legend(order = 1),
+                      fill = ggplot2::guide_legend(order = 1),
                       shape = ggplot2::guide_legend(order = 2))
   }
 

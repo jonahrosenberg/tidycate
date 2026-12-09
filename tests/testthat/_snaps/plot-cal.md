@@ -23,3 +23,11 @@
       Error in `autoplot()`:
       ! `diagonal` must be `TRUE` or `FALSE`, not `NA`.
 
+---
+
+    Code
+      autoplot(table, band = "yes")
+    Condition
+      Error in `autoplot()`:
+      ! `band` must be `TRUE` or `FALSE`, not a string.
+

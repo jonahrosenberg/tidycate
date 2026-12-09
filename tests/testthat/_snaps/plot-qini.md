@@ -48,3 +48,11 @@
       x Problematic argument:
       * colour = "red"
 
+---
+
+    Code
+      autoplot(curve, band = 1)
+    Condition
+      Error in `autoplot()`:
+      ! `band` must be `TRUE` or `FALSE`, not a number.
+

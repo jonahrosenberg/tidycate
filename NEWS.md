@@ -3,9 +3,10 @@
 * New plots, all ggplot objects that can be changed with ggplot code, with one
   line per model for data grouped by model. `autoplot()` draws the Qini curve
   from `qini_curve()` (the gain or the average effect in the top group, with
-  optional n-tile points, 95% error bars, a random-ranking line, a marked
-  share, and a range of shares) and the calibration table from
-  `cate_cal_table()` (with error bars and two reference lines).
+  optional n-tile points, 95% error bars, a shaded 95% band, a random-ranking
+  line, a marked share, and a range of shares) and the calibration table from
+  `cate_cal_table()` (with error bars or a shaded band, two reference lines,
+  and equal scales on both axes).
   `plot_effect_hist()` and `plot_effect_by()` show the estimated effects'
   spread and how they change with one feature, `plot_net_gain()` subtracts a
   cost per treated unit from the Qini curve, and `plot_overlap()` shows the

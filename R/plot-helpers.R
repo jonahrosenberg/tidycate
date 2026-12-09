@@ -23,16 +23,32 @@ model_column <- function(object) {
 }
 
 # x and y (column names), plus color and grouping by model when there are
-# models
-plot_mapping <- function(x, y, model, colour = TRUE) {
+# models, and the fill too for plots with a shaded band
+plot_mapping <- function(x, y, model, colour = TRUE, fill = FALSE) {
   if (is.null(model)) {
     ggplot2::aes(x = .data[[x]], y = .data[[y]])
-  } else if (colour) {
+  } else if (!colour) {
+    ggplot2::aes(x = .data[[x]], y = .data[[y]], group = .data[[model]])
+  } else if (fill) {
+    ggplot2::aes(x = .data[[x]], y = .data[[y]], colour = .data[[model]],
+                 fill = .data[[model]], group = .data[[model]])
+  } else {
     ggplot2::aes(x = .data[[x]], y = .data[[y]], colour = .data[[model]],
                  group = .data[[model]])
-  } else {
-    ggplot2::aes(x = .data[[x]], y = .data[[y]], group = .data[[model]])
   }
+}
+
+# A shaded 95% band (1.96 standard errors) around `.y`, from a data frame
+# with `.y` and its standard error `.se`. The band takes the plot's x, color
+# (unused: no outline), fill, and grouping. Rows without a standard error are
+# left out, so ggplot doesn't warn about them.
+band_layer <- function(data) {
+  ggplot2::geom_ribbon(
+    data = data[!is.na(data$.se), ],
+    mapping = ggplot2::aes(ymin = .data$.y - 1.96 * .data$.se,
+                           ymax = .data$.y + 1.96 * .data$.se),
+    alpha = 0.2, colour = NA
+  )
 }
 
 # Run `f` on each model's rows (or on all rows, without models) and bind the
