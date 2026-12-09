@@ -84,3 +84,11 @@ scored_models <- function() {
 layer_geoms <- function(plot) {
   unname(vapply(plot$layers, function(layer) class(layer$geom)[1], character(1)))
 }
+
+# Draw a plot's grobs on a null device (no Rplots.pdf), where ggplot warns
+# about rows it removes
+draw_plot <- function(plot) {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  ggplot2::ggplot_gtable(ggplot2::ggplot_build(plot))
+}
