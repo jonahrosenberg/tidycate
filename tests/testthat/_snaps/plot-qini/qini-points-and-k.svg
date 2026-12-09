@@ -143,12 +143,10 @@
 <line x1='658.27' y1='268.86' x2='672.09' y2='268.86' style='stroke-width: 1.07; stroke: #F8766D; stroke-linecap: butt;' />
 <line x1='658.27' y1='268.86' x2='672.09' y2='268.86' style='stroke-width: 1.07; stroke: #F8766D; stroke-linecap: butt;' />
 <circle cx='665.18' cy='268.86' r='1.95' style='stroke-width: 0.71; stroke: #F8766D; fill: #F8766D;' />
-<circle cx='665.18' cy='268.86' r='4.62' style='stroke-width: 0.71; stroke: #F8766D; fill: #F8766D;' />
 <rect x='656.54' y='277.50' width='17.28' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
 <line x1='658.27' y1='286.14' x2='672.09' y2='286.14' style='stroke-width: 1.07; stroke: #00BFC4; stroke-linecap: butt;' />
 <line x1='658.27' y1='286.14' x2='672.09' y2='286.14' style='stroke-width: 1.07; stroke: #00BFC4; stroke-linecap: butt;' />
 <circle cx='665.18' cy='286.14' r='1.95' style='stroke-width: 0.71; stroke: #00BFC4; fill: #00BFC4;' />
-<circle cx='665.18' cy='286.14' r='4.62' style='stroke-width: 0.71; stroke: #00BFC4; fill: #00BFC4;' />
 <text x='679.30' y='271.88' style='font-size: 8.80px; font-family: sans;' textLength='20.55px' lengthAdjust='spacingAndGlyphs'>noisy</text>
 <text x='679.30' y='289.16' style='font-size: 8.80px; font-family: sans;' textLength='15.16px' lengthAdjust='spacingAndGlyphs'>true</text>
 <rect x='656.54' y='305.73' width='57.98' height='17.28' style='stroke-width: 1.07; stroke: none; fill: #FFFFFF;' />
